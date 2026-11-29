@@ -10,6 +10,7 @@ import { ChatThread } from "@/components/search/ChatThread";
 import { SearchSession } from "@/components/search/SearchSession";
 import { getFavorites } from "@/lib/favorites";
 import { search } from "@/lib/search";
+import { logSearch } from "@/lib/search-log";
 import { getApprovedListings } from "@/lib/student-listings";
 import { SignupGate } from "@/components/search/SignupGate";
 import { getCurrentUser } from "@/lib/supabase/server";
@@ -53,7 +54,10 @@ async function Results({ searchParams }: { searchParams: PageProps<"/search">["s
   }
   // Real student listings (approved only), plus the samples on staging.
   const [real, favorites] = await Promise.all([getApprovedListings(), getFavorites()]);
+  // Count this as a search by the signed-in user (our core action); runs alongside the search.
+  const logged = logSearch(messages);
   const { reply, results, matched } = await search(messages, [...real, ...(showSamples ? SAMPLE_LISTINGS : [])]);
+  await logged;
 
   return (
     <FavoritesProvider initialIds={favorites.ids} signedIn={Boolean(favorites.user)}>

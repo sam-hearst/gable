@@ -17,7 +17,7 @@ import "@/components/booking/booking.css";
 import "../../sublet-your-room/sublet.css";
 import "@/components/listing/listing-community.css";
 
-const ROOM_LABEL = { "private room": "Private room", studio: "Studio", shared: "Shared room" };
+const ROOM_LABEL = { "private room": "Private room", studio: "Studio", shared: "Shared room", "entire place": "Entire place" };
 
 export const metadata: Metadata = {
   title: "Real listing | Gable",

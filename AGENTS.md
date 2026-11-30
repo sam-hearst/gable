@@ -115,9 +115,19 @@ and use only the colors and fonts in the style guide.
 - Search: on the homepage, sending the chat box goes to `/search?q=...`
   (`src/app/search/page.tsx`), which filters and ranks the listings in
   `src/content/listings.ts` plus approved real listings
-  (`src/lib/student-listings.ts`), with the logic in `src/lib/search.ts`. The ones in
+  (`src/lib/student-listings.ts`) and sublets from other sites
+  (`src/lib/external-listings.ts`), with the logic in `src/lib/search.ts`. The ones in
   `listings.ts` are made-up SAMPLE listings for the demo. The other landing pages
   still open the email popup.
+- Sublets from other sites: `npm run import-listings` (`scripts/import-listings.mjs`)
+  reads current NYC sublets from Craigslist and Leasebreak into
+  `src/content/external-listings.json`; check the diff and commit it to refresh.
+  Search shows them on production and staging with the site's logo
+  (`public/sources/`), "From <site>", and a "View on <site>" button that opens
+  the original post. We keep only the facts search needs, the post's photo URL
+  and the link: no descriptions, names or contact details. Leasebreak answers
+  our crawler with 403 today, so only Craigslist comes through; the importer
+  keeps the last good copy of a source that fails.
 - Sign-up gate on `/search` (production only, `!showSamples`): a visitor who isn't signed in sees
   "Sign up to see your matches" (`src/components/search/SignupGate.tsx`) instead of results. Its
   Sign up button goes to `/signin?mode=signup&from=search&next=<the same search>`, and after the
@@ -151,9 +161,13 @@ and use only the colors and fonts in the style guide.
   teammate's review before merging.
 - Keep commits small, with a message that says what changed and why.
 - Ask before adding a new library, service, or paid API.
-- Listing data: do not scrape any site or call an MLS or listing API until the
-  team has confirmed it is allowed. For now, real listings come only from
-  students posting on `/sublet-your-room` (see diagrams/system_overview.md).
+- Listing data: the team approved (Nov 30, 2026) importing sublets from other
+  sublet sites, through `scripts/import-listings.mjs` only. Before adding a
+  site, check that its robots.txt lets any crawler read the pages we fetch, and
+  keep the importer polite: our honest user agent, one request at a time with a
+  pause, a cap per run. Don't disguise the crawler or work around a site that
+  blocks it. Each imported listing shows its source and links to the original.
+  MLS or paid listing APIs still need the team's OK first.
 - Never commit secrets. Keys go in `.env.local`, which is gitignored.
 - When you change how the project runs or is structured, update this file and
   the diagrams in the same pull request.

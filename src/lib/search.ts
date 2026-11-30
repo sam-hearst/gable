@@ -10,7 +10,15 @@
 
 import Anthropic from "@anthropic-ai/sdk";
 import { SAMPLE_LISTINGS, type RoomType } from "@/content/listings";
-import { BOROUGHS, NEIGHBORHOOD_GROUPS, NEIGHBORHOODS, isStudentListing, type AnyListing } from "./student-listing-fields";
+import {
+  BOROUGHS,
+  NEIGHBORHOOD_GROUPS,
+  NEIGHBORHOODS,
+  isExternalListing,
+  isStudentListing,
+  nycToday,
+  type AnyListing,
+} from "./student-listing-fields";
 import { money, shortDate } from "./format";
 
 const MODEL = "claude-haiku-5-5";
@@ -92,7 +100,7 @@ const NO_FILTERS: SearchFilters = {
 const SYSTEM = `You read housing requests for Gable, a home search for students in New York. Turn the request into search filters.
 
 Rules:
-- All listings are dated 2027. "Summer" means 2027-06-01 to 2027-08-31, "fall" or "fall semester" means 2027-09-01 to 2027-12-31, "spring" or "spring semester" means 2027-01-01 to 2027-05-31. Months with no year are in 2027. A month with no day starts on the 1st and ends on its last day.
+- Today is {today}. "Summer" means 2027-06-01 to 2027-08-31, "fall" or "fall semester" means 2027-09-01 to 2027-12-31, "spring" or "spring semester" means 2027-01-01 to 2027-05-31. Months with no year are the next time that month comes round (this year if it hasn't passed yet, otherwise next year). A month with no day starts on the 1st and ends on its last day.
 - Prices are monthly rent in US dollars. "Under $1,600" sets maxPrice to 1600.
 - neighborhoods must come from this list, named like StreetEasy: ${AREAS.join("; ")}. Use the name they used, at the size they used it: "Brooklyn" or "anywhere in Queens" is the borough itself, "Williamsburg" is "Williamsburg, Brooklyn". Broad names already take in smaller ones (Midtown includes Hell's Kitchen and Murray Hill; Harlem includes East and West Harlem; Upper West Side includes Manhattan Valley), so don't list those too. "Near Columbia" or "near campus" means ${NEAR_COLUMBIA.join(", ")}. If they name a place that isn't on the list, pick the nearest neighborhood on it, or its borough.
 - roomType is "studio", "private room" or "shared". Set it only when they name one. If they want to live with a friend or partner, leave roomType null unless they say studio or shared.
@@ -150,7 +158,7 @@ async function readWithClaude(messages: string[]): Promise<{ filters: SearchFilt
         max_tokens: 400,
         thinking: { type: "disabled" },
         output_config: { effort: "low", format: { type: "json_schema", schema: SCHEMA } },
-        system: SYSTEM,
+        system: SYSTEM.replace("{today}", nycToday()),
         messages: [{ role: "user", content: conversation(messages) }],
       },
       { signal: abort.signal },
@@ -206,12 +214,19 @@ function normalize(f: SearchFilters): SearchFilters {
 
 const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
 
+// A month with no year is the next time it comes round: in late November,
+// "December" is this December and "January" is next year's.
+function yearFor(month: number) {
+  const [year, current] = nycToday().split("-").map(Number);
+  return month + 1 < current ? year + 1 : year;
+}
+
 function iso(month: number, day: number) {
-  return `2027-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+  return `${yearFor(month)}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
 }
 
 function lastDay(month: number) {
-  return new Date(Date.UTC(2027, month + 1, 0)).getUTCDate();
+  return new Date(Date.UTC(yearFor(month), month + 1, 0)).getUTCDate();
 }
 
 export function readWithKeywords(q: string): SearchFilters {
@@ -315,7 +330,11 @@ type Check = { pass: boolean; miss: string };
 // One check per filter they gave. A listing matches when every check passes.
 function checks(l: Searchable, f: SearchFilters): Check[] {
   const out: Check[] = [];
-  const free = `Free ${shortDate(l.availableFrom)} – ${shortDate(l.availableTo)}`;
+  // A post from another site may give its dates only in its text.
+  const free =
+    (l as { datesKnown?: boolean }).datesKnown === false
+      ? "Dates are in the post"
+      : `Free ${shortDate(l.availableFrom)} – ${shortDate(l.availableTo)}`;
 
   if (f.moveIn && f.moveOut) {
     const c = coverage(l, f);
@@ -335,7 +354,7 @@ function checks(l: Searchable, f: SearchFilters): Check[] {
     out.push({ pass: l.furnished === f.furnished, miss: l.furnished ? "Comes furnished" : "Not furnished" });
   }
   if (f.roomType) {
-    const label = { "private room": "A private room", studio: "A studio", shared: "A shared room" };
+    const label = { "private room": "A private room", studio: "A studio", shared: "A shared room", "entire place": "A whole place" };
     out.push({ pass: l.roomType === f.roomType, miss: `${label[l.roomType]}, not ${label[f.roomType].toLowerCase()}` });
   }
   if (f.neighborhoods.length) {
@@ -367,8 +386,8 @@ export function rank(
     };
   });
   // Best fit first: most checks passed, most of the dates covered, real
-  // listings before samples, then cheapest.
-  const real = (l: AnyListing) => (isStudentListing(l) ? 1 : 0);
+  // listings first, then other sites' sublets, then samples, then cheapest.
+  const real = (l: AnyListing) => (isStudentListing(l) ? 2 : isExternalListing(l) ? 1 : 0);
   scored.sort(
     (a, b) =>
       b.score - a.score || b.cover - a.cover || real(b.listing) - real(a.listing) || a.listing.price - b.listing.price,

@@ -96,7 +96,9 @@ and use only the colors and fonts in the style guide.
 - Address autofill on List your room (`src/lib/nyc-geosearch.ts`) uses Google Places autocomplete
   (typo-tolerant) when `NEXT_PUBLIC_GOOGLE_MAPS_KEY` has the Places API (New) enabled, and falls
   back to NYC GeoSearch (free, no key, NYC only, exact spelling) when Google refuses. Picking a suggestion fills the full address (shown on the listing) and the
-  neighborhood dropdown when it's one of ours.
+  neighborhood. The neighborhood can't be edited by hand: it always comes from the address
+  (one of ours, or "Somewhere else in <borough>"), editing the address clears it, and the form
+  won't post without one, so a listing's neighborhood always matches its address.
 - Auto-approve (`supabase/auto_approve.sql`, run once): when switched on, a listing from an account
   with a confirmed school email (columbia.edu, barnard.edu, or a subdomain) goes live at once with
   `checked = ["School email verified"]`; everything else stays pending. It ships OFF

@@ -53,6 +53,13 @@ const EMPTY: Fields = {
 const fullAddress = (s: AddressSuggestion) =>
   [s.main, s.secondary.replace(/,?\s*USA$/, "")].filter(Boolean).join(", ").slice(0, 80);
 
+// "Chelsea" or "Somewhere else in Manhattan", as the neighborhood list names them.
+function hoodLabel(area: string) {
+  const group = NEIGHBORHOOD_GROUPS.find((g) => g.areas.includes(area));
+  if (!group) return area;
+  return area === group.borough ? `Somewhere else in ${group.borough}` : area.replace(`, ${group.borough}`, "");
+}
+
 type Picked = { file: File; preview: string };
 
 const EXT: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
@@ -72,6 +79,8 @@ export function ListingForm({ userId, email }: { userId: string; email: string |
 
   // Free the preview URLs when photos are removed or the form goes away.
   const previews = useRef<string[]>([]);
+  // The address as typed right now, so a slow lookup for older text can't set the neighborhood.
+  const addressNow = useRef("");
   useEffect(() => {
     previews.current = photos.map((p) => p.preview);
   }, [photos]);
@@ -116,6 +125,7 @@ export function ListingForm({ userId, email }: { userId: string; email: string |
     e.preventDefault();
     setError("");
     if (!photos.length) return fail("Add at least one photo of the room.");
+    if (!f.neighborhood) return fail("Pick your address from the list so we can fill in the neighborhood.");
     if (!f.furnished) return fail("Say whether it comes furnished.");
     if (f.availableFrom && f.availableTo && f.availableTo <= f.availableFrom)
       return fail("The end date needs to be after the start date.");
@@ -209,35 +219,35 @@ export function ListingForm({ userId, email }: { userId: string; email: string |
           <AddressAutofill
             id="cross"
             value={f.crossStreets}
-            onChange={set("crossStreets")}
-            onPick={(s) =>
-              setF((prev) => ({
-                ...prev,
-                crossStreets: fullAddress(s),
-                neighborhood: s.neighborhood ?? prev.neighborhood,
-              }))
-            }
-            onGuess={(s) => setF((prev) => ({ ...prev, neighborhood: prev.neighborhood || (s.neighborhood ?? "") }))}
+            onChange={(text) => {
+              // The neighborhood always comes from the address, never from the lister,
+              // so editing the address clears it until the new one is looked up.
+              addressNow.current = text;
+              setF((prev) => ({ ...prev, crossStreets: text, neighborhood: "" }));
+            }}
+            onPick={(s) => {
+              const address = fullAddress(s);
+              addressNow.current = address;
+              setF((prev) => ({ ...prev, crossStreets: address, neighborhood: s.neighborhood ?? "" }));
+            }}
+            onGuess={(s) => {
+              // They left the field without picking: use the best match for what they typed.
+              if (addressNow.current !== f.crossStreets) return;
+              set("neighborhood")(s.neighborhood ?? "");
+            }}
           />
           <small id="cross-hint">Search your address and pick it. We fill in the neighborhood.</small>
         </div>
         <div className="list-field">
           <label htmlFor="neighborhood">Neighborhood</label>
-          <select id="neighborhood" required value={f.neighborhood} onChange={(e) => set("neighborhood")(e.target.value)}>
-            <option value="" disabled>
-              Pick one
-            </option>
-            {NEIGHBORHOOD_GROUPS.map((g) => (
-              <optgroup key={g.borough} label={g.borough}>
-                {g.areas.map((n) => (
-                  <option key={n} value={n}>
-                    {n === g.borough ? `Somewhere else in ${g.borough}` : n.replace(`, ${g.borough}`, "")}
-                  </option>
-                ))}
-              </optgroup>
-            ))}
-          </select>
-          <small>Fills in from the address. You can change it.</small>
+          <input
+            id="neighborhood"
+            readOnly
+            tabIndex={-1}
+            placeholder="Fills in from your address"
+            value={hoodLabel(f.neighborhood)}
+          />
+          <small>Comes from your address, so it always matches.</small>
         </div>
       </div>
 

@@ -5,7 +5,7 @@ import { money, shortDate } from "@/lib/format";
 import { isStudentListing, type AnyListing } from "@/lib/student-listing-fields";
 import { HeartButton } from "./HeartButton";
 
-const ROOM_LABEL = { "private room": "Private room", studio: "Studio", shared: "Shared room" };
+const ROOM_LABEL = { "private room": "Private room", studio: "Studio", shared: "Shared room", "entire place": "Entire place" };
 
 // The one "what we checked" item shown on the photo: the strongest check the
 // listing has.

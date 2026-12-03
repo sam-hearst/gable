@@ -292,7 +292,7 @@ function checks(l: Searchable, f: SearchFilters): Check[] {
     out.push({ pass: l.furnished === f.furnished, miss: l.furnished ? "Comes furnished" : "Not furnished" });
   }
   if (f.roomType) {
-    const label = { "private room": "A private room", studio: "A studio", shared: "A shared room" };
+    const label = { "private room": "A private room", studio: "A studio", shared: "A shared room", "entire place": "A whole place" };
     out.push({ pass: l.roomType === f.roomType, miss: `${label[l.roomType]}, not ${label[f.roomType].toLowerCase()}` });
   }
   if (f.neighborhoods.length) {

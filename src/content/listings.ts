@@ -5,7 +5,7 @@
 // photos. Real listings wait on the data source decision in
 // diagrams/system_overview.md.
 
-export type RoomType = "private room" | "studio" | "shared";
+export type RoomType = "private room" | "studio" | "shared" | "entire place"; // "entire place" only comes from imported listings (src/lib/imported-listings.ts)
 
 export type SampleListing = {
   id: string;

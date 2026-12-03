@@ -1,7 +1,7 @@
 import { money, shortDate } from "@/lib/format";
 import type { ExternalListing } from "@/lib/external-listing-fields";
 
-const ROOM_LABEL = { "private room": "Private room", studio: "Studio", shared: "Shared room" };
+const ROOM_LABEL = { "private room": "Private room", studio: "Studio", shared: "Shared room", "entire place": "Entire place" };
 
 // A link card: a sublet someone found on another site. Same layout as a
 // Gable result so it's easy to compare, but it says plainly where it's from
@@ -9,6 +9,13 @@ const ROOM_LABEL = { "private room": "Private room", studio: "Studio", shared: "
 // that site in a new tab. The photo is the page's own preview image, loaded
 // from its site (never copied to ours).
 export function ExternalCard({ l }: { l: ExternalListing }) {
+  const dates =
+    l.datesKnown === false
+      ? "dates in the post"
+      : l.openEnded
+        ? `from ${shortDate(l.availableFrom)}, end date open`
+        : `${shortDate(l.availableFrom)} – ${shortDate(l.availableTo)}`;
+  const furnished = l.furnishedKnown === false ? "" : ` · ${l.furnished ? "furnished" : "unfurnished"}`;
   return (
     <article className="result result-external">
       <div className="photo">
@@ -21,7 +28,12 @@ export function ExternalCard({ l }: { l: ExternalListing }) {
           </div>
         )}
         <span className="badge badge-external">
-          <span className="dot" />
+          {l.logo ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img className="badge-logo" src={l.logo} alt="" width={16} height={16} />
+          ) : (
+            <span className="dot" />
+          )}
           On {l.source}
         </span>
       </div>
@@ -34,11 +46,13 @@ export function ExternalCard({ l }: { l: ExternalListing }) {
           {ROOM_LABEL[l.roomType]} · {l.neighborhood}
         </h2>
         <div className="when">
-          Sublet · {shortDate(l.availableFrom)} – {shortDate(l.availableTo)} · {l.furnished ? "furnished" : "unfurnished"}
+          Sublet · {dates}
+          {furnished}
         </div>
         <div className="external-title">{l.title}</div>
         <div className="external-note">
-          {l.sample ? "Sample card for the demo" : `Shared ${shortDate(l.addedOn)}`} · not checked by Gable
+          {l.sample ? "Sample card for the demo" : l.imported ? `Found on ${l.source} ${shortDate(l.addedOn)}` : `Shared ${shortDate(l.addedOn)}`} · not
+          checked by Gable
         </div>
         <a
           className="btn btn-sm btn-secondary"

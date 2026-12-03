@@ -22,6 +22,12 @@ export type ExternalListing = {
   furnished: boolean;
   addedOn: string; // YYYY-MM-DD
   sample?: boolean; // made-up demo card (staging only)
+  // Set on sublets imported from other sites (src/lib/imported-listings.ts):
+  imported?: boolean;
+  logo?: string; // the site's icon, in public/sources/
+  datesKnown?: boolean; // false when the post gives its dates only in its text
+  openEnded?: boolean; // the post gave no end date
+  furnishedKnown?: boolean; // false when the post didn't say
 };
 
 // What the share form sends. Checked again on the server and in the database.

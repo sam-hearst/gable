@@ -2,6 +2,7 @@ import "server-only";
 import type { RoomType } from "@/content/listings";
 import { SAMPLE_EXTERNAL_LISTINGS } from "@/content/external-samples";
 import { showSamples } from "./mode";
+import { getImportedListings } from "./imported-listings";
 import { sourceName, type ExternalListing, type ExternalListingInput } from "./external-listing-fields";
 import { NEIGHBORHOODS, ROOM_TYPES, nycToday } from "./student-listing-fields";
 import { createClient, getCurrentUser } from "./supabase/server";
@@ -52,7 +53,9 @@ const toCard = (r: Row): ExternalListing => ({
 // made-up samples on staging. Empty (with a server warning) if the table isn't
 // set up yet, so search still works.
 export async function getApprovedExternalListings(): Promise<ExternalListing[]> {
-  const samples = showSamples ? SAMPLE_EXTERNAL_LISTINGS : [];
+  // Imported sublets (Craigslist for now) go in with the made-up samples, after
+  // the cards students shared.
+  const samples = [...getImportedListings(), ...(showSamples ? SAMPLE_EXTERNAL_LISTINGS : [])];
   const supabase = await createClient();
   if (!supabase) return samples;
   const { data, error } = await supabase

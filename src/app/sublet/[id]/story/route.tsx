@@ -74,7 +74,7 @@ export async function GET(_request: Request, { params }: RouteContext<"/sublet/[
             display: "flex",
             marginTop: 48,
             width: W - 160,
-            height: 820,
+            height: 740,
             borderRadius: 48,
             overflow: "hidden",
             background: SAGE,
@@ -82,7 +82,7 @@ export async function GET(_request: Request, { params }: RouteContext<"/sublet/[
           }}
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={l.photos[0].src} alt="" width={W - 160} height={820} style={{ objectFit: "cover" }} />
+          <img src={l.photos[0].src} alt="" width={W - 160} height={740} style={{ objectFit: "cover" }} />
           {l.status === "approved" && (
             <div
               style={{
@@ -107,14 +107,14 @@ export async function GET(_request: Request, { params }: RouteContext<"/sublet/[
 
         {/* What and where */}
         <div style={{ display: "flex", marginTop: 52, fontSize: 38, fontWeight: 500, color: INK_FAINT }}>
-          Sublet · {l.neighborhood}
+          {`Sublet · ${l.neighborhood}`}
         </div>
-        <div style={{ display: "flex", alignItems: "baseline", marginTop: 6 }}>
+        <div style={{ display: "flex", alignItems: "flex-end", marginTop: 6 }}>
           <div style={{ fontSize: 120, fontWeight: 700, letterSpacing: "-0.035em" }}>{money(l.price)}</div>
-          <div style={{ fontSize: 44, fontWeight: 500, color: INK_FAINT, marginLeft: 14 }}>/month</div>
+          <div style={{ fontSize: 44, fontWeight: 500, color: INK_FAINT, marginLeft: 14, marginBottom: 22 }}>/month</div>
         </div>
         <div style={{ display: "flex", marginTop: 10, fontSize: 44, fontWeight: 700 }}>
-          {shortDate(l.availableFrom)} – {shortDate(l.availableTo)}
+          {`${shortDate(l.availableFrom)} – ${shortDate(l.availableTo)}`}
         </div>
         <div style={{ display: "flex", marginTop: 10, fontSize: 38, fontWeight: 500, color: INK_FAINT }}>{facts}</div>
 
@@ -125,6 +125,7 @@ export async function GET(_request: Request, { params }: RouteContext<"/sublet/[
             alignItems: "center",
             justifyContent: "space-between",
             marginTop: "auto",
+            flexShrink: 0,
             padding: "30px 40px",
             borderRadius: 32,
             background: ACCENT,
@@ -132,9 +133,7 @@ export async function GET(_request: Request, { params }: RouteContext<"/sublet/[
           }}
         >
           <div style={{ display: "flex", flexDirection: "column" }}>
-            <div style={{ fontSize: 40, fontWeight: 700 }}>
-              {l.lister.firstName}&apos;s place on Gable
-            </div>
+            <div style={{ display: "flex", fontSize: 40, fontWeight: 700 }}>{`${l.lister.firstName}'s place on Gable`}</div>
             <div style={{ fontSize: 30, fontWeight: 500, marginTop: 6, opacity: 0.9 }}>Tap the link to see it and message</div>
           </div>
           {/* An arrow drawn with borders, since the font has no arrow glyph */}

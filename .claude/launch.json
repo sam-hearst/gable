@@ -9,6 +9,44 @@
         "dev"
       ],
       "port": 3000
+    },
+    {
+      "name": "dev-demo",
+      "runtimeExecutable": "env",
+      "runtimeArgs": [
+        "NEXT_PUBLIC_GABLE_MODE=demo",
+        "npm",
+        "run",
+        "dev"
+      ],
+      "port": 3000
+    },
+    {
+      "name": "list-your-room-demo",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "cd ../gable-list-your-room && NEXT_PUBLIC_GABLE_MODE=demo npx next dev -p 3100"
+      ],
+      "port": 3100
+    },
+    {
+      "name": "worktree-demo",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "cd ../gable-paste-to-list && NEXT_PUBLIC_GABLE_MODE=demo npx next dev -p 3200"
+      ],
+      "port": 3200
+    },
+    {
+      "name": "worktree-live",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "cd ../gable-paste-to-list && NEXT_PUBLIC_GABLE_MODE=live npx next dev -p 3300"
+      ],
+      "port": 3300
     }
   ]
 }

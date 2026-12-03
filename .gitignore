@@ -13,3 +13,9 @@ out/
 # local signups before Supabase is set up
 .data/
 *.tsbuildinfo
+
+.aider*
+scripts/scraper/.venv/
+scripts/scraper/sources.txt
+
+__pycache__/

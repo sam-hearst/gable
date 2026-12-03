@@ -77,3 +77,11 @@
 .next-steps h2 { font-size: 20px; }
 .next-steps ol { margin: 12px 0 0; padding-left: 22px; display: grid; gap: 10px; font-size: 16px; line-height: 1.5; }
 .booked-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 26px; }
+
+/* "Share to your Instagram story" on a real listing (ShareToStory.tsx) */
+.story-share { margin-top: 12px; }
+.story-share .cta-full { margin-top: 0; }
+.story-share-hint { margin-top: 8px; font-size: 14px; color: var(--ink-faint); }
+.story-share-note { margin-top: 12px; padding: 14px 16px; border-radius: 14px; background: var(--sage); font-size: 15px; line-height: 1.5; }
+.story-share-link { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+.story-share-link code { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 8px 10px; border-radius: 10px; background: var(--bg); font-size: 13px; }

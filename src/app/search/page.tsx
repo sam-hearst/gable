@@ -16,7 +16,6 @@ import { getApprovedExternalListings } from "@/lib/external-listings";
 import { SignupGate } from "@/components/search/SignupGate";
 import { getCurrentUser } from "@/lib/supabase/server";
 import { supabaseConfigured } from "@/lib/supabase/config";
-import { SAMPLE_LISTINGS } from "@/content/listings";
 import { showSamples } from "@/lib/mode";
 import "./search.css";
 
@@ -53,13 +52,14 @@ async function Results({ searchParams }: { searchParams: PageProps<"/search">["s
   if (!showSamples && supabaseConfigured && !user) {
     return <SignupGate messages={messages} />;
   }
-  // Real student listings (approved only), plus the samples on staging.
+  // Real student listings (approved only); the made-up samples stay out of
+  // search, even on staging, so nobody mistakes them for real places.
   // Plus link cards: sublets students found on other sites, matched on the
   // same filters and shown in their own row.
   const [real, favorites, external] = await Promise.all([getApprovedListings(), getFavorites(), getApprovedExternalListings()]);
   const { reply, results, matched, elsewhere } = await search(
     messages,
-    [...real, ...(showSamples ? SAMPLE_LISTINGS : [])],
+    real,
     external,
   );
 
@@ -116,9 +116,7 @@ async function Results({ searchParams }: { searchParams: PageProps<"/search">["s
             </section>
           )}
           <p className="search-fine search-fine-under">
-            {showSamples
-              ? "Places marked Real listing were posted by students and checked by our team. The rest are samples for our demo. "
-              : "Every place here was posted by a student and checked by our team. "}
+            {"Places marked Real listing were posted by students and checked by our team. Places under Elsewhere on the web come from other sites, and we haven't checked them. "}
             <Link href="/sublet-your-room">List your room</Link>
             {" · "}
             <Link href="/share-a-listing">Share a sublet you found</Link>

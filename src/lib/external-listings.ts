@@ -1,7 +1,5 @@
 import "server-only";
 import type { RoomType } from "@/content/listings";
-import { SAMPLE_EXTERNAL_LISTINGS } from "@/content/external-samples";
-import { showSamples } from "./mode";
 import { getImportedListings } from "./imported-listings";
 import { sourceName, type ExternalListing, type ExternalListingInput } from "./external-listing-fields";
 import { NEIGHBORHOODS, ROOM_TYPES, nycToday } from "./student-listing-fields";
@@ -49,13 +47,13 @@ const toCard = (r: Row): ExternalListing => ({
   addedOn: r.created_at.slice(0, 10),
 });
 
-// Approved, unexpired cards whose dates haven't passed, newest first, plus the
-// made-up samples on staging. Empty (with a server warning) if the table isn't
+// Approved, unexpired cards whose dates haven't passed, newest first, plus
+// sublets imported from other sites. Empty (with a server warning) if the table isn't
 // set up yet, so search still works.
 export async function getApprovedExternalListings(): Promise<ExternalListing[]> {
-  // Imported sublets (Craigslist for now) go in with the made-up samples, after
-  // the cards students shared.
-  const samples = [...getImportedListings(), ...(showSamples ? SAMPLE_EXTERNAL_LISTINGS : [])];
+  // Imported sublets (Craigslist for now) go after the cards students shared.
+  // The made-up sample cards stay out, even on staging.
+  const samples = getImportedListings();
   const supabase = await createClient();
   if (!supabase) return samples;
   const { data, error } = await supabase

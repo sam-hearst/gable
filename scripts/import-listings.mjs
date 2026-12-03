@@ -54,6 +54,58 @@ function isoDate(text) {
   return `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
 }
 
+// Dates people put in titles: "Dec 22nd - Jan 3rd", "DEC 15-31", "Dec–Apr",
+// "Dec1st*til March 31st", "available 12/8". Returns { from, to }, either null.
+const MONTH = "(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\\.?";
+const DAY_NO = "(\\d{1,2})(?:st|nd|rd|th)?";
+const lastOf = (iso) => {
+  const [y, m] = iso.split("-").map(Number);
+  return `${iso.slice(0, 8)}${String(new Date(Date.UTC(y, m, 0)).getUTCDate()).padStart(2, "0")}`;
+};
+const nextYear = (iso) => `${Number(iso.slice(0, 4)) + 1}${iso.slice(4)}`;
+export function titleDates(title) {
+  const t = title.toLowerCase();
+  const range = t.match(
+    new RegExp(`\\b${MONTH}\\s*${DAY_NO}?[^a-z0-9]{0,3}(?:-|–|—|to|til|till|until|through|thru)[^a-z0-9]{0,3}(?:${MONTH}\\s*)?${DAY_NO}?\\b`),
+  );
+  if (range) {
+    const [, m1, d1, m2, d2] = range;
+    const from = isoDate(`${m1} ${d1 ?? 1}`);
+    let to = m2 ? isoDate(`${m2} ${d2 ?? 1}`) : d2 ? isoDate(`${m1} ${d2}`) : null;
+    if (to && m2 && !d2) to = lastOf(to);
+    if (from && to && to < from) to = nextYear(to);
+    if (from && (to || !m2)) return { from, to };
+  }
+  const single = t.match(new RegExp(`\\b${MONTH}\\s*${DAY_NO}\\b`)) ?? t.match(/\bavailable (?:on )?(\d{1,2})\/(\d{1,2})\b/);
+  if (single) {
+    const from = /\d/.test(single[1]) ? isoDate(`${MONTHS[Number(single[1]) - 1]} ${single[2]}`) : isoDate(`${single[1]} ${single[2]}`);
+    return { from, to: null };
+  }
+  return { from: null, to: null };
+}
+
+// Posts we leave out, and why. Brokers advertising "no broker fee" units,
+// listing codes and l33t-speak titles aren't student sublets; a stay shorter
+// than a month makes its "monthly" price wrong; a post with no dates or no
+// photo can't be searched or judged from a card.
+const skipped = {};
+function isDud({ title, from, to, photo }) {
+  const why = /\bbroker|price reduced|just listed/i.test(title)
+    ? "broker ad"
+    : /\b[A-Z]{2,3}-?\d{3,}[A-Z]*\b|[a-z]![a-z]|\/mnth\b/i.test(title)
+      ? "listing code or spam title"
+      : !photo
+        ? "no photo"
+        : !from
+          ? "no dates"
+          : /\bholidays?\b|christmas|\bnye\b|\bnew years?\b/i.test(title) ||
+              (to && Date.parse(to) - Date.parse(from) < 28 * 86_400_000)
+            ? "shorter than a month"
+            : null;
+  if (why) skipped[why] = (skipped[why] ?? 0) + 1;
+  return Boolean(why);
+}
+
 // ---------- Leasebreak (NYC rentals between 1 and 12 months) ----------
 // robots.txt: "User-agent: * / Allow: /". Listing pages come from its sitemap;
 // the highest IDs are the newest posts.
@@ -145,14 +197,18 @@ async function craigslist() {
       clean(m[1] ?? m[2]).toLowerCase(),
     );
     const price = dollars(post.match(/<span class="price">([^<]+)/)?.[1]);
-    // Many posts give the dates only in their text; null means "see the post".
-    const from = isoDate(attrs.find((a) => a.startsWith("available")));
     const title = clean(post.match(/<span id="titletextonly">([\s\S]*?)<\/span>/)?.[1] ?? ld.name ?? "");
+    // Craigslist's "available" date if the poster set it, else the dates in the title.
+    const fromTitle = titleDates(title);
+    const from = isoDate(attrs.find((a) => a.startsWith("available"))) ?? fromTitle.from;
+    const to = fromTitle.to && from && fromTitle.to > from ? fromTitle.to : null;
+    const photo = post.match(/<meta property="og:image" content="([^"]+)"/)?.[1] ?? null;
     const town = ld.address?.addressLocality ?? "";
     // Under $500 is a nightly or weekly price; skip it, like posts with no title.
     if (!price || price < 500 || price > 20000 || !title) continue;
     // The same post is often listed twice.
     if (out.some((o) => o.title === title.slice(0, 120) && o.price === price)) continue;
+    if (isDud({ title, from, to, photo })) continue;
 
     const beds = Number(ld.numberOfBedrooms) || 0;
     // Read the title first: posters tick Craigslist's "private room" box even
@@ -180,12 +236,20 @@ async function craigslist() {
       roomType,
       furnished: attrs.includes("furnished") ? true : null,
       availableFrom: from,
-      availableTo: null,
-      photo: post.match(/<meta property="og:image" content="([^"]+)"/)?.[1] ?? null,
+      availableTo: to,
+      photo,
     });
     process.stdout.write(".");
   }
-  return out;
+  // One poster copying a title across neighborhoods ("Williamsburg sublet
+  // December 16 - January 18", "Nolita sublet December 16 - ...") is a common
+  // scam pattern: drop a template that shows up three or more times.
+  const template = (o) => `${o.title.toLowerCase().replace(/^.*?\bsublet\b/, "sublet")}|${o.availableFrom}|${o.availableTo}`;
+  const counts = new Map();
+  for (const o of out) counts.set(template(o), (counts.get(template(o)) ?? 0) + 1);
+  const kept = out.filter((o) => counts.get(template(o)) < 3);
+  if (kept.length < out.length) skipped["copied title across neighborhoods"] = out.length - kept.length;
+  return kept;
 }
 
 // ---------- Run ----------
@@ -202,6 +266,8 @@ for (const [name, run] of Object.entries(SOURCES)) {
     const listings = await run();
     sources[name] = { fetchedAt: new Date().toISOString(), listings };
     console.log(` ${listings.length} listings`);
+    if (Object.keys(skipped).length) console.log(`  left out: ${Object.entries(skipped).map(([k, n]) => `${n} ${k}`).join(", ")}`);
+    for (const k of Object.keys(skipped)) delete skipped[k];
   } catch (e) {
     // Keep the last good copy of a source that failed this time.
     console.warn(` failed (${e.message}); keeping the previous ${sources[name]?.listings.length ?? 0}`);

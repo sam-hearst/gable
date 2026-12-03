@@ -129,9 +129,11 @@ export function ListingChat({
         return setError("This chat isn't open yet. Try again once the listing is live.");
       }
     }
+    // The database only lets the listing's poster join as "host" and everyone
+    // else as "member" (the column's default), so the host has to say so.
     const joined = await supabase
       .from("listing_chat_members")
-      .insert({ listing_id: listingId, user_id: userId, display_name: display.slice(0, 40) });
+      .insert({ listing_id: listingId, user_id: userId, display_name: display.slice(0, 40), role: isHost ? "host" : "member" });
     if (joined.error) {
       setError(
         joined.error.code === "23505"

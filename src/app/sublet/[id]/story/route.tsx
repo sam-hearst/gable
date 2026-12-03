@@ -39,12 +39,38 @@ const MARK = `data:image/svg+xml;utf8,${encodeURIComponent(
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect x="1" y="1" width="98" height="98" rx="25" fill="#FFFCF6" stroke="#CFE0C8" stroke-width="2"/><path d="M16 46 L50 20 L84 46 M26 52 V82 H74 V52" fill="none" stroke="#2B7A4B" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="50" cy="64" r="6.5" fill="#F2A65A"/><path d="M47 66 H53 L55 77 H45 Z" fill="#F2A65A"/></svg>',
 )}`;
 
+type Listing = NonNullable<Awaited<ReturnType<typeof getStudentListing>>>["listing"];
+
+// GET draws the story without a face. POST takes the sharer's photo (a small
+// JPEG the browser made from their pick, field "face") and puts it next to the
+// headline. The photo is only drawn into this image; it's never stored.
 export async function GET(_request: Request, { params }: RouteContext<"/sublet/[id]/story">) {
-  const { id } = await params;
-  const found = await getStudentListing(id);
+  const found = await getStudentListing((await params).id);
   if (!found) return new Response("Not found", { status: 404 });
-  const l = found.listing;
+  return story(found.listing, { mine: found.isOwner, face: null });
+}
+
+const MAX_FACE_BYTES = 1_500_000;
+
+export async function POST(request: Request, { params }: RouteContext<"/sublet/[id]/story">) {
+  const found = await getStudentListing((await params).id);
+  if (!found) return new Response("Not found", { status: 404 });
+  let face: string | null = null;
+  const file = (await request.formData().catch(() => null))?.get("face");
+  if (file instanceof File && file.size > 0) {
+    if (file.size > MAX_FACE_BYTES || !["image/jpeg", "image/png"].includes(file.type)) {
+      return new Response("That photo didn't work. Try a different one.", { status: 400 });
+    }
+    face = `data:${file.type};base64,${Buffer.from(await file.arrayBuffer()).toString("base64")}`;
+  }
+  // Who's sharing comes from the session, not the form: "Check out my place"
+  // only for the lister.
+  return story(found.listing, { mine: found.isOwner, face });
+}
+
+async function story(l: Listing, { mine, face }: { mine: boolean; face: string | null }) {
   const [medium, bold] = await fonts;
+  const headline = mine ? "Check out my place" : "Found this sublet on Gable";
   const facts = [ROOM_LABEL[l.roomType], l.furnished ? "Furnished" : "Unfurnished", `Sleeps ${l.sleeps}`].join(" · ");
 
   return new ImageResponse(
@@ -61,11 +87,39 @@ export async function GET(_request: Request, { params }: RouteContext<"/sublet/[
           color: INK,
         }}
       >
-        {/* Mark and wordmark */}
-        <div style={{ display: "flex", alignItems: "center", gap: 22 }}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={MARK} width={84} height={84} alt="" />
-          <div style={{ fontSize: 56, fontWeight: 700, letterSpacing: "-0.035em" }}>Gable</div>
+        {/* The sharer's face (or the lister's initial) and the headline, with Gable's mark */}
+        <div style={{ display: "flex", alignItems: "center", gap: 28 }}>
+          {face ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={face}
+              alt=""
+              width={150}
+              height={150}
+              style={{ borderRadius: 999, objectFit: "cover", border: `6px solid ${ACCENT}` }}
+            />
+          ) : mine ? (
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                width: 150,
+                height: 150,
+                borderRadius: 999,
+                background: ACCENT,
+                color: BG,
+                fontSize: 72,
+                fontWeight: 700,
+              }}
+            >
+              {l.lister.firstName.slice(0, 1).toUpperCase()}
+            </div>
+          ) : null}
+          {/* Kept clear of the right edge, where Instagram puts its own buttons */}
+          <div style={{ display: "flex", flex: 1, paddingRight: 90, fontSize: 66, fontWeight: 700, letterSpacing: "-0.035em", lineHeight: 1.1 }}>
+            {headline}
+          </div>
         </div>
 
         {/* The listing's first photo */}
@@ -74,7 +128,7 @@ export async function GET(_request: Request, { params }: RouteContext<"/sublet/[
             display: "flex",
             marginTop: 48,
             width: W - 160,
-            height: 740,
+            height: 600,
             borderRadius: 48,
             overflow: "hidden",
             background: SAGE,
@@ -82,7 +136,7 @@ export async function GET(_request: Request, { params }: RouteContext<"/sublet/[
           }}
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={l.photos[0].src} alt="" width={W - 160} height={740} style={{ objectFit: "cover" }} />
+          <img src={l.photos[0].src} alt="" width={W - 160} height={600} style={{ objectFit: "cover" }} />
           {l.status === "approved" && (
             <div
               style={{
@@ -118,12 +172,13 @@ export async function GET(_request: Request, { params }: RouteContext<"/sublet/[
         </div>
         <div style={{ display: "flex", marginTop: 10, fontSize: 38, fontWeight: 500, color: INK_FAINT }}>{facts}</div>
 
-        {/* Where to find it: the poster adds the link sticker in Instagram */}
+        {/* The empty space above the bar is where the poster drops Instagram's
+            link sticker; the bar points up at it. */}
         <div
           style={{
             display: "flex",
             alignItems: "center",
-            justifyContent: "space-between",
+            gap: 28,
             marginTop: "auto",
             flexShrink: 0,
             padding: "30px 40px",
@@ -132,12 +187,14 @@ export async function GET(_request: Request, { params }: RouteContext<"/sublet/[
             color: BG,
           }}
         >
-          <div style={{ display: "flex", flexDirection: "column" }}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={MARK} width={88} height={88} alt="" />
+          <div style={{ display: "flex", flexDirection: "column", flex: 1 }}>
             <div style={{ display: "flex", fontSize: 40, fontWeight: 700 }}>{`${l.lister.firstName}'s place on Gable`}</div>
-            <div style={{ fontSize: 30, fontWeight: 500, marginTop: 6, opacity: 0.9 }}>Tap the link to see it and message</div>
+            <div style={{ fontSize: 30, fontWeight: 500, marginTop: 6, opacity: 0.9 }}>Tap the link above to see it</div>
           </div>
-          {/* An arrow drawn with borders, since the font has no arrow glyph */}
-          <div style={{ display: "flex", width: 44, height: 44, borderTop: `8px solid ${BG}`, borderRight: `8px solid ${BG}`, transform: "rotate(45deg)" }} />
+          {/* An arrow pointing up at the link sticker, drawn with borders since the font has no arrow glyph */}
+          <div style={{ display: "flex", width: 40, height: 40, marginTop: 14, borderTop: `8px solid ${BG}`, borderRight: `8px solid ${BG}`, transform: "rotate(-45deg)" }} />
         </div>
       </div>
     ),

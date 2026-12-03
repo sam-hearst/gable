@@ -16,7 +16,6 @@ import { getExternalListings } from "@/lib/external-listings";
 import { SignupGate } from "@/components/search/SignupGate";
 import { getCurrentUser } from "@/lib/supabase/server";
 import { supabaseConfigured } from "@/lib/supabase/config";
-import { SAMPLE_LISTINGS } from "@/content/listings";
 import { showSamples } from "@/lib/mode";
 import "./search.css";
 
@@ -53,13 +52,14 @@ async function Results({ searchParams }: { searchParams: PageProps<"/search">["s
   if (!showSamples && supabaseConfigured && !user) {
     return <SignupGate messages={messages} />;
   }
-  // Real student listings (approved only), sublets from other sites, plus the
-  // samples on staging.
+  // Real student listings (approved only) and sublets from other sites. The
+  // made-up samples stay out of search, even on staging, so nobody mistakes
+  // them for real places.
   const [real, favorites] = await Promise.all([getApprovedListings(), getFavorites()]);
   const external = getExternalListings();
   // Count this as a search by the signed-in user (our core action); runs alongside the search.
   const logged = logSearch(messages);
-  const { reply, results, matched } = await search(messages, [...real, ...external, ...(showSamples ? SAMPLE_LISTINGS : [])]);
+  const { reply, results, matched } = await search(messages, [...real, ...external]);
   await logged;
 
   return (
@@ -98,9 +98,7 @@ async function Results({ searchParams }: { searchParams: PageProps<"/search">["s
             </div>
           )}
           <p className="search-fine search-fine-under">
-            {showSamples
-              ? "Places marked Real listing were posted by students and checked by our team. Places marked with another site's name come from that site, and we haven't checked them. The rest are samples for our demo. "
-              : "Places marked Real listing were posted by students and checked by our team. Places marked with another site's name come from that site, and we haven't checked them. "}
+            {"Places marked Real listing were posted by students and checked by our team. Places marked with another site's name come from that site, and we haven't checked them. "}
             <Link href="/sublet-your-room">List your room</Link>
           </p>
         </div>

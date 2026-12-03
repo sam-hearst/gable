@@ -39,8 +39,9 @@ and use only the colors and fonts in the style guide.
     Google Analytics is on.
   - **Staging** (the `staging` branch) sets `NEXT_PUBLIC_GABLE_MODE=demo` in
     Vercel (Preview, branch `staging` only). It adds the made-up SAMPLE data
-    (`showSamples`): sample listings in search and favorites, the sample
-    listing page with its group chat card, and the Messages mockup.
+    (`showSamples`): sample listings in favorites, the sample listing page
+    with its group chat card, and the Messages mockup. Search never shows the
+    samples (since Dec 3, 2026), so nobody mistakes them for real places.
     GA is off and search engines are told not to index it.
   - Locally, `NEXT_PUBLIC_GABLE_MODE=demo` in `.env.local` shows staging; run
     `NEXT_PUBLIC_GABLE_MODE=live npm run dev` to see production.

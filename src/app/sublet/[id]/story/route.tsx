@@ -4,21 +4,20 @@ import { join } from "node:path";
 import { money, shortDate } from "@/lib/format";
 import { getStudentListing } from "@/lib/student-listings";
 
-// A 1080x1920 Instagram story image of one real listing, like Strava's
-// activity cards: the listing's photo fills the screen and a clean white card
-// on the lower half gives the price, area and dates, with Gable's mark. The
-// "Share to your story" button on /sublet/[id] hands it to Instagram through
-// the phone's share sheet. Instagram doesn't let a website attach a link, so
-// the poster adds the link sticker themselves, on the photo above the card.
+// An Instagram story sticker of one real listing, like Strava's activity
+// cards: a clean white card with the price, area, dates and photos, with
+// Gable's mark, on a see-through background. Instagram puts it over the
+// poster's own background, where it fills about half the screen. The "Share
+// to your story" button on /sublet/[id] hands it to Instagram through the
+// phone's share sheet. Instagram doesn't let a website attach a link, so the
+// poster adds the link sticker themselves, above the card.
 //
 // Row level security decides what this can draw, like the listing page:
 // approved listings for anyone, plus your own pending ones.
 
 const W = 1080;
-const H = 1920;
-// Instagram covers about the bottom 220px with its reply bar and buttons.
-const BOTTOM_SAFE = 220;
-const SIDE = 64;
+// Room around the card for its shadow.
+const PAD = 40;
 
 const INK = "#1E2B24";
 const INK_FAINT = "#5A6A60";
@@ -75,8 +74,10 @@ async function story(l: Listing, { mine, face }: { mine: boolean; face: string |
   const headline = mine ? "Check out my place" : "Found this sublet on Gable";
   const facts = [ROOM_LABEL[l.roomType], l.furnished ? "Furnished" : "Unfurnished", `Sleeps ${l.sleeps}`].join(" · ");
   const hasAvatar = Boolean(face) || mine;
-  // The background already shows the first photo; the strip shows the rest.
-  const more = l.photos.slice(1, 6);
+  const more = l.photos.slice(0, 5);
+  // The image is cut to the card. Heights measured from renders; the card
+  // sits at the bottom, so a line that wraps grows it into the spare space on top.
+  const H = PAD * 2 + 30 + (hasAvatar ? AVATAR / 2 : 0) + 860 - (more.length > 0 ? 0 : 220) - (hasAvatar ? 0 : 38);
 
   return new ImageResponse(
     (
@@ -86,46 +87,23 @@ async function story(l: Listing, { mine, face }: { mine: boolean; face: string |
           height: H,
           display: "flex",
           position: "relative",
-          background: SAGE,
           fontFamily: "Plus Jakarta Sans",
           color: INK,
         }}
       >
-        {/* The listing's first photo fills the story */}
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={l.photos[0].src}
-          alt=""
-          width={W}
-          height={H}
-          style={{ position: "absolute", top: 0, left: 0, objectFit: "cover" }}
-        />
-        {/* A soft shade at the top so Instagram's own bar stays readable */}
+        {/* The card. The poster drops Instagram's link sticker above it. */}
         <div
           style={{
             position: "absolute",
-            top: 0,
-            left: 0,
-            width: W,
-            height: 360,
-            backgroundImage: "linear-gradient(to bottom, rgba(0,0,0,0.35), rgba(0,0,0,0))",
-          }}
-        />
-
-        {/* The white card on the lower half. The photo above it is where the
-            poster drops Instagram's link sticker. */}
-        <div
-          style={{
-            position: "absolute",
-            left: SIDE,
-            bottom: BOTTOM_SAFE,
-            width: W - SIDE * 2,
+            left: PAD,
+            bottom: PAD,
+            width: W - PAD * 2,
             display: "flex",
             flexDirection: "column",
             padding: `${hasAvatar ? AVATAR / 2 + 28 : 56}px 56px 44px`,
             borderRadius: 44,
             background: WHITE,
-            boxShadow: "0 24px 60px rgba(0,0,0,0.22)",
+            boxShadow: "0 16px 40px rgba(0,0,0,0.18)",
           }}
         >
           {/* The sharer's face (or the lister's initial), half over the card's top edge */}

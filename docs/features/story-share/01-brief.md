@@ -15,16 +15,18 @@ renters who want to send a place to a friend they'd live with.
 
 1. On a real, approved listing (`/sublet/[id]`), a **Share to your Instagram
    story** button.
-2. It makes a 1080x1920 story image at `/sublet/[id]/story` (Next's built-in
-   `ImageResponse`, no new library). Top: the sharer's photo and a headline,
-   "Check out my place" for the lister (decided by the session, not the form)
-   or "Found this sublet on Gable" for anyone else. Then the first photo,
-   price, area, dates, room facts and "Checked by the Gable team", an empty
-   space for Instagram's link sticker, and a green bar with Gable's mark,
-   "<Name>'s place on Gable" and an arrow pointing up at the sticker. Brand
-   colors and Plus Jakarta Sans (`assets/fonts/`, open font license). It keeps
-   clear of the top and bottom 250px, and the top-right corner, which
-   Instagram covers with its buttons.
+2. It makes a story sticker at `/sublet/[id]/story` (Next's built-in
+   `ImageResponse`, no new library): one clean white card, 1080px wide, on a
+   see-through background, so Instagram shows it over the poster's own
+   background and it fills about half the screen. On the card: the sharer's
+   photo half over the top edge, a headline ("Check out my place" for the
+   lister, decided by the session, not the form, or "Found this sublet on
+   Gable" for anyone else), "Private listing" and "Checked by Gable" labels,
+   price, area and dates, a strip of up to five photos that runs off the
+   card's edge like a carousel, room facts, and Gable's mark with
+   "<Name>'s place on Gable" and "Tap the link" pointing up at the link
+   sticker, which the poster puts above the card. Brand colors and Plus
+   Jakarta Sans (`assets/fonts/`, open font license).
    The photo is optional: picked right before sharing, shrunk in the browser
    to a 360px JPEG (which also turns an iPhone's HEIC into something we can
    draw), sent with POST, drawn into the image and never stored. Without one,

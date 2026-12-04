@@ -1,0 +1,259 @@
+import { ImageResponse } from "next/og";
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
+import { money, shortDate } from "@/lib/format";
+import { getStudentListing } from "@/lib/student-listings";
+
+// An Instagram story sticker of one real listing, like Strava's activity
+// cards: a clean white card with the price, area, dates and photos, with
+// Gable's mark, on a see-through background. Instagram puts it over the
+// poster's own background, where it fills about half the screen. The "Share
+// to your story" button on /sublet/[id] hands it to Instagram through the
+// phone's share sheet. Instagram doesn't let a website attach a link, so the
+// poster adds the link sticker themselves, above the card.
+//
+// Row level security decides what this can draw, like the listing page:
+// approved listings for anyone, plus your own pending ones.
+
+const W = 1080;
+// Room around the card for its shadow.
+const PAD = 40;
+
+const INK = "#1E2B24";
+const INK_FAINT = "#5A6A60";
+const WHITE = "#FFFFFF";
+const ACCENT = "#2B7A4B";
+const SAGE = "#EAF2E6";
+const LINE = "#E6ECE4";
+
+const ROOM_LABEL = { "private room": "Private room", studio: "Studio", shared: "Shared room" };
+
+const fonts = Promise.all([
+  readFile(join(process.cwd(), "assets/fonts/PlusJakartaSans-Medium.ttf")),
+  readFile(join(process.cwd(), "assets/fonts/PlusJakartaSans-Bold.ttf")),
+]);
+
+// The Gable mark (public/logo/gable-mark.svg), inlined so it needs no fetch.
+const MARK = `data:image/svg+xml;utf8,${encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect x="1" y="1" width="98" height="98" rx="25" fill="#FFFCF6" stroke="#CFE0C8" stroke-width="2"/><path d="M16 46 L50 20 L84 46 M26 52 V82 H74 V52" fill="none" stroke="#2B7A4B" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="50" cy="64" r="6.5" fill="#F2A65A"/><path d="M47 66 H53 L55 77 H45 Z" fill="#F2A65A"/></svg>',
+)}`;
+
+type Listing = NonNullable<Awaited<ReturnType<typeof getStudentListing>>>["listing"];
+
+// GET draws the story without a face. POST takes the sharer's photo (a small
+// JPEG the browser made from their pick, field "face") and puts it on the
+// card. The photo is only drawn into this image; it's never stored.
+export async function GET(_request: Request, { params }: RouteContext<"/sublet/[id]/story">) {
+  const found = await getStudentListing((await params).id);
+  if (!found) return new Response("Not found", { status: 404 });
+  return story(found.listing, { mine: found.isOwner, face: null });
+}
+
+const MAX_FACE_BYTES = 1_500_000;
+
+export async function POST(request: Request, { params }: RouteContext<"/sublet/[id]/story">) {
+  const found = await getStudentListing((await params).id);
+  if (!found) return new Response("Not found", { status: 404 });
+  let face: string | null = null;
+  const file = (await request.formData().catch(() => null))?.get("face");
+  if (file instanceof File && file.size > 0) {
+    if (file.size > MAX_FACE_BYTES || !["image/jpeg", "image/png"].includes(file.type)) {
+      return new Response("That photo didn't work. Try a different one.", { status: 400 });
+    }
+    face = `data:${file.type};base64,${Buffer.from(await file.arrayBuffer()).toString("base64")}`;
+  }
+  // Who's sharing comes from the session, not the form: "Check out my place"
+  // only for the lister.
+  return story(found.listing, { mine: found.isOwner, face });
+}
+
+const AVATAR = 132;
+
+async function story(l: Listing, { mine, face }: { mine: boolean; face: string | null }) {
+  const [medium, bold] = await fonts;
+  const headline = mine ? "Check out my place" : "Found this sublet on Gable";
+  const facts = [ROOM_LABEL[l.roomType], l.furnished ? "Furnished" : "Unfurnished", `Sleeps ${l.sleeps}`].join(" · ");
+  const hasAvatar = Boolean(face) || mine;
+  const more = l.photos.slice(0, 5);
+  // The image is cut to the card. Heights measured from renders; the card
+  // sits at the bottom, so a line that wraps grows it into the spare space on top.
+  const H = PAD * 2 + 30 + (hasAvatar ? AVATAR / 2 : 0) + 860 - (more.length > 0 ? 0 : 220) - (hasAvatar ? 0 : 38);
+
+  return new ImageResponse(
+    (
+      <div
+        style={{
+          width: W,
+          height: H,
+          display: "flex",
+          position: "relative",
+          fontFamily: "Plus Jakarta Sans",
+          color: INK,
+        }}
+      >
+        {/* The card. The poster drops Instagram's link sticker above it. */}
+        <div
+          style={{
+            position: "absolute",
+            left: PAD,
+            bottom: PAD,
+            width: W - PAD * 2,
+            display: "flex",
+            flexDirection: "column",
+            padding: `${hasAvatar ? AVATAR / 2 + 28 : 56}px 56px 44px`,
+            borderRadius: 44,
+            background: WHITE,
+            boxShadow: "0 16px 40px rgba(0,0,0,0.18)",
+          }}
+        >
+          {/* The sharer's face (or the lister's initial), half over the card's top edge */}
+          {face ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={face}
+              alt=""
+              width={AVATAR}
+              height={AVATAR}
+              style={{
+                position: "absolute",
+                top: -AVATAR / 2,
+                left: 56,
+                borderRadius: 999,
+                objectFit: "cover",
+                border: `6px solid ${WHITE}`,
+              }}
+            />
+          ) : mine ? (
+            <div
+              style={{
+                position: "absolute",
+                top: -AVATAR / 2,
+                left: 56,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                width: AVATAR,
+                height: AVATAR,
+                borderRadius: 999,
+                border: `6px solid ${WHITE}`,
+                background: ACCENT,
+                color: WHITE,
+                fontSize: 60,
+                fontWeight: 700,
+              }}
+            >
+              {l.lister.firstName.slice(0, 1).toUpperCase()}
+            </div>
+          ) : null}
+
+          <div style={{ display: "flex", fontSize: 50, fontWeight: 700, letterSpacing: "-0.03em", lineHeight: 1.1 }}>
+            {headline}
+          </div>
+
+          {/* Posted by a student, not a broker */}
+          <div style={{ display: "flex", gap: 12, marginTop: 24 }}>
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 10,
+                padding: "8px 20px",
+                borderRadius: 999,
+                background: SAGE,
+                color: ACCENT,
+                fontSize: 26,
+                fontWeight: 700,
+              }}
+            >
+              <div style={{ width: 12, height: 12, borderRadius: 999, background: ACCENT }} />
+              Private listing
+            </div>
+            {l.status === "approved" && (
+              <div
+                style={{
+                  display: "flex",
+                  padding: "8px 20px",
+                  borderRadius: 999,
+                  border: `2px solid ${LINE}`,
+                  color: INK_FAINT,
+                  fontSize: 26,
+                  fontWeight: 700,
+                }}
+              >
+                Checked by Gable
+              </div>
+            )}
+          </div>
+
+          {/* What, where, when */}
+          <div style={{ display: "flex", alignItems: "flex-end", marginTop: 44 }}>
+            <div style={{ fontSize: 84, fontWeight: 700, letterSpacing: "-0.035em", lineHeight: 1 }}>{money(l.price)}</div>
+            <div style={{ fontSize: 32, fontWeight: 500, color: INK_FAINT, marginLeft: 10, marginBottom: 8 }}>/month</div>
+          </div>
+          <div style={{ display: "flex", marginTop: 22, fontSize: 34, fontWeight: 700 }}>
+            {`${l.neighborhood} · ${shortDate(l.availableFrom)} – ${shortDate(l.availableTo)}`}
+          </div>
+          {/* The other photos in a strip that runs off the card's right edge,
+              so it reads like a carousel you could swipe */}
+          {more.length > 0 && (
+            <div style={{ display: "flex", gap: 14, marginTop: 20, marginRight: -56, overflow: "hidden" }}>
+              {more.map((p: { src: string }, i: number) => (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  key={i}
+                  src={p.src}
+                  alt=""
+                  width={250}
+                  height={190}
+                  style={{ flexShrink: 0, borderRadius: 22, objectFit: "cover", background: SAGE }}
+                />
+              ))}
+            </div>
+          )}
+          <div style={{ display: "flex", marginTop: more.length > 0 ? 18 : 8, fontSize: 30, fontWeight: 500, color: INK_FAINT }}>{facts}</div>
+
+          {/* Gable's mark, and a pointer up to the link sticker */}
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 18,
+              marginTop: 44,
+              paddingTop: 30,
+              borderTop: `2px solid ${LINE}`,
+            }}
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={MARK} width={56} height={56} alt="" />
+            <div style={{ display: "flex", flex: 1, fontSize: 30, fontWeight: 700 }}>{`${l.lister.firstName}'s place on Gable`}</div>
+            <div style={{ display: "flex", alignItems: "center", gap: 12, fontSize: 26, fontWeight: 500, color: INK_FAINT }}>
+              Tap the link
+              {/* An arrow pointing up, drawn with borders since the font has no arrow glyph */}
+              <div
+                style={{
+                  display: "flex",
+                  width: 18,
+                  height: 18,
+                  marginTop: 8,
+                  borderTop: `4px solid ${INK_FAINT}`,
+                  borderRight: `4px solid ${INK_FAINT}`,
+                  transform: "rotate(-45deg)",
+                }}
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+    ),
+    {
+      width: W,
+      height: H,
+      fonts: [
+        { name: "Plus Jakarta Sans", data: medium, weight: 500, style: "normal" },
+        { name: "Plus Jakarta Sans", data: bold, weight: 700, style: "normal" },
+      ],
+      // Per visitor (row level security), and a listing can change or be taken down.
+      headers: { "Cache-Control": "private, no-store" },
+    },
+  );
+}

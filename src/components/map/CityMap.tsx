@@ -308,7 +308,7 @@ export function CityMap({
   );
 }
 
-const ROOM: Record<string, string> = { "private room": "Private room", studio: "Studio", shared: "Shared room" };
+const ROOM: Record<string, string> = { "private room": "Private room", studio: "Studio", shared: "Shared room", "entire place": "Entire place" };
 
 // The whole listing, in a panel on the right of the map (a sheet from the
 // bottom on narrow screens). Opens when a pin is tapped.

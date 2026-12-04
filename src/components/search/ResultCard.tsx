@@ -2,10 +2,17 @@ import Link from "next/link";
 import { Photo } from "@/components/landing/Photo";
 import type { SampleListing } from "@/content/listings";
 import { money, shortDate } from "@/lib/format";
-import { isStudentListing, type AnyListing } from "@/lib/student-listing-fields";
+import {
+  SOURCE_LOGO,
+  SOURCE_NAME,
+  isExternalListing,
+  isStudentListing,
+  type AnyListing,
+  type ExternalListing,
+} from "@/lib/student-listing-fields";
 import { HeartButton } from "./HeartButton";
 
-const ROOM_LABEL = { "private room": "Private room", studio: "Studio", shared: "Shared room" };
+const ROOM_LABEL = { "private room": "Private room", studio: "Studio", shared: "Shared room", "entire place": "Entire place" };
 
 // The one "what we checked" item shown on the photo: the strongest check the
 // listing has.
@@ -27,6 +34,7 @@ function quickFacts(l: SampleListing) {
 // badged "Real listing", opens its own page (/sublet/[id]) and can be hearted
 // like the samples.
 export function ResultCard({ l, misses = [] }: { l: AnyListing; misses?: string[] }) {
+  if (isExternalListing(l)) return <ExternalCard l={l} misses={misses} />;
   const real = isStudentListing(l);
   return (
     <article className="result">
@@ -63,6 +71,60 @@ export function ResultCard({ l, misses = [] }: { l: AnyListing; misses?: string[
         >
           {real ? "View and contact" : "View"}
         </Link>
+      </div>
+    </article>
+  );
+}
+
+// A sublet from another site: that site's logo and name on the photo, and the
+// button opens the original post in a new tab. No heart and no "checked"
+// badge: we haven't checked it, and favorites only hold places on Gable.
+function ExternalCard({ l, misses }: { l: ExternalListing; misses: string[] }) {
+  const site = SOURCE_NAME[l.source];
+  const dates = !l.datesKnown
+    ? "dates in the post"
+    : l.openEnded
+      ? `from ${shortDate(l.availableFrom)}, end date open`
+      : `${shortDate(l.availableFrom)} – ${shortDate(l.availableTo)}`;
+  return (
+    <article className="result result-external">
+      <div className="photo">
+        {l.photo ? (
+          // The source's own photo, shown from their site.
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={l.photo} alt={`Photo from the ${site} post: ${l.title}`} loading="lazy" referrerPolicy="no-referrer" />
+        ) : (
+          <div className="photo-none">No photo on the {site} post</div>
+        )}
+        <span className="badge badge-source">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={SOURCE_LOGO[l.source]} alt="" width={16} height={16} />
+          From {site}
+        </span>
+      </div>
+      <div className="body">
+        <div className="price">
+          {money(l.price)}
+          <span>/month</span>
+        </div>
+        <h2 className="kind">
+          {ROOM_LABEL[l.roomType]} · {l.neighborhood}
+        </h2>
+        <div className="when">
+          Sublet · {dates}
+          {l.furnishedKnown ? ` · ${l.furnished ? "furnished" : "unfurnished"}` : ""}
+        </div>
+        <div className="fit">{l.title}</div>
+        {misses.length > 0 && <div className="misses">Not quite: {misses.join(" · ")}</div>}
+        <a
+          className="btn btn-sm"
+          href={l.sourceUrl}
+          target="_blank"
+          rel="noopener noreferrer nofollow"
+          style={{ marginTop: 12, alignSelf: "flex-start" }}
+        >
+          View on {site}
+        </a>
       </div>
     </article>
   );

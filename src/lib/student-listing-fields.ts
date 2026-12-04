@@ -153,10 +153,43 @@ export type StudentListing = {
   checked: string[]; // filled in by the team when they approve
 };
 
-// Anything search can show: a made-up sample or a real student listing.
-export type AnyListing = SampleListing | StudentListing;
+// A sublet posted on another site (src/lib/external-listings.ts). Gable shows
+// it with the site's logo and sends people to the original post; we haven't
+// checked it.
+export type ExternalSource = "leasebreak" | "craigslist";
+
+// Each source's name and logo (public/sources/), shown on its cards.
+export const SOURCE_NAME: Record<ExternalSource, string> = { leasebreak: "Leasebreak", craigslist: "Craigslist" };
+export const SOURCE_LOGO: Record<ExternalSource, string> = {
+  leasebreak: "/sources/leasebreak.png",
+  craigslist: "/sources/craigslist.ico",
+};
+
+export type ExternalListing = {
+  kind: "external";
+  id: string;
+  source: ExternalSource;
+  sourceUrl: string;
+  title: string;
+  neighborhood: string;
+  roomType: RoomType;
+  sleeps: number;
+  price: number; // per month, USD
+  availableFrom: string; // YYYY-MM-DD
+  availableTo: string; // YYYY-MM-DD; a year after availableFrom when openEnded
+  openEnded: boolean; // the post gave no end date
+  datesKnown: boolean; // false when the post gives its dates only in its text
+  furnished: boolean;
+  furnishedKnown: boolean; // false when the post didn't say
+  photo: string | null; // the source's own photo URL
+};
+
+// Anything search can show: a made-up sample, a real student listing, or a
+// sublet from another site.
+export type AnyListing = SampleListing | StudentListing | ExternalListing;
 
 export const isStudentListing = (l: AnyListing): l is StudentListing => "kind" in l && l.kind === "student";
+export const isExternalListing = (l: AnyListing): l is ExternalListing => "kind" in l && l.kind === "external";
 
 // What the form sends to the server action. Checked again on the server.
 export type ListingInput = {

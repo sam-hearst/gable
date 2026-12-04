@@ -5,27 +5,27 @@ import { money, shortDate } from "@/lib/format";
 import { getStudentListing } from "@/lib/student-listings";
 
 // A 1080x1920 Instagram story image of one real listing, like Strava's
-// activity cards: the photo, price, area and dates, with Gable's mark. The
+// activity cards: the listing's photo fills the screen and a clean white card
+// on the lower half gives the price, area and dates, with Gable's mark. The
 // "Share to your story" button on /sublet/[id] hands it to Instagram through
 // the phone's share sheet. Instagram doesn't let a website attach a link, so
-// the image ends with where to find the place; the poster adds the link
-// sticker themselves.
+// the poster adds the link sticker themselves, on the photo above the card.
 //
 // Row level security decides what this can draw, like the listing page:
 // approved listings for anyone, plus your own pending ones.
 
 const W = 1080;
 const H = 1920;
-// Instagram covers about the top and bottom 250px with its own buttons.
-const SAFE = 250;
+// Instagram covers about the bottom 220px with its reply bar and buttons.
+const BOTTOM_SAFE = 220;
+const SIDE = 64;
 
 const INK = "#1E2B24";
 const INK_FAINT = "#5A6A60";
-const BG = "#FFFCF6";
+const WHITE = "#FFFFFF";
 const ACCENT = "#2B7A4B";
 const SAGE = "#EAF2E6";
-const WARM = "#FBE9D5";
-const SUN = "#F2A65A";
+const LINE = "#E6ECE4";
 
 const ROOM_LABEL = { "private room": "Private room", studio: "Studio", shared: "Shared room" };
 
@@ -42,8 +42,8 @@ const MARK = `data:image/svg+xml;utf8,${encodeURIComponent(
 type Listing = NonNullable<Awaited<ReturnType<typeof getStudentListing>>>["listing"];
 
 // GET draws the story without a face. POST takes the sharer's photo (a small
-// JPEG the browser made from their pick, field "face") and puts it next to the
-// headline. The photo is only drawn into this image; it's never stored.
+// JPEG the browser made from their pick, field "face") and puts it on the
+// card. The photo is only drawn into this image; it's never stored.
 export async function GET(_request: Request, { params }: RouteContext<"/sublet/[id]/story">) {
   const found = await getStudentListing((await params).id);
   if (!found) return new Response("Not found", { status: 404 });
@@ -68,10 +68,15 @@ export async function POST(request: Request, { params }: RouteContext<"/sublet/[
   return story(found.listing, { mine: found.isOwner, face });
 }
 
+const AVATAR = 132;
+
 async function story(l: Listing, { mine, face }: { mine: boolean; face: string | null }) {
   const [medium, bold] = await fonts;
   const headline = mine ? "Check out my place" : "Found this sublet on Gable";
   const facts = [ROOM_LABEL[l.roomType], l.furnished ? "Furnished" : "Unfurnished", `Sleeps ${l.sleeps}`].join(" · ");
+  const hasAvatar = Boolean(face) || mine;
+  // The background already shows the first photo; the strip shows the rest.
+  const more = l.photos.slice(1, 6);
 
   return new ImageResponse(
     (
@@ -80,121 +85,185 @@ async function story(l: Listing, { mine, face }: { mine: boolean; face: string |
           width: W,
           height: H,
           display: "flex",
-          flexDirection: "column",
-          background: BG,
-          padding: `${SAFE - 40}px 80px ${SAFE}px`,
+          position: "relative",
+          background: SAGE,
           fontFamily: "Plus Jakarta Sans",
           color: INK,
         }}
       >
-        {/* The sharer's face (or the lister's initial) and the headline, with Gable's mark */}
-        <div style={{ display: "flex", alignItems: "center", gap: 28 }}>
+        {/* The listing's first photo fills the story */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={l.photos[0].src}
+          alt=""
+          width={W}
+          height={H}
+          style={{ position: "absolute", top: 0, left: 0, objectFit: "cover" }}
+        />
+        {/* A soft shade at the top so Instagram's own bar stays readable */}
+        <div
+          style={{
+            position: "absolute",
+            top: 0,
+            left: 0,
+            width: W,
+            height: 360,
+            backgroundImage: "linear-gradient(to bottom, rgba(0,0,0,0.35), rgba(0,0,0,0))",
+          }}
+        />
+
+        {/* The white card on the lower half. The photo above it is where the
+            poster drops Instagram's link sticker. */}
+        <div
+          style={{
+            position: "absolute",
+            left: SIDE,
+            bottom: BOTTOM_SAFE,
+            width: W - SIDE * 2,
+            display: "flex",
+            flexDirection: "column",
+            padding: `${hasAvatar ? AVATAR / 2 + 28 : 56}px 56px 44px`,
+            borderRadius: 44,
+            background: WHITE,
+            boxShadow: "0 24px 60px rgba(0,0,0,0.22)",
+          }}
+        >
+          {/* The sharer's face (or the lister's initial), half over the card's top edge */}
           {face ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
               src={face}
               alt=""
-              width={150}
-              height={150}
-              style={{ borderRadius: 999, objectFit: "cover", border: `6px solid ${ACCENT}` }}
+              width={AVATAR}
+              height={AVATAR}
+              style={{
+                position: "absolute",
+                top: -AVATAR / 2,
+                left: 56,
+                borderRadius: 999,
+                objectFit: "cover",
+                border: `6px solid ${WHITE}`,
+              }}
             />
           ) : mine ? (
             <div
               style={{
+                position: "absolute",
+                top: -AVATAR / 2,
+                left: 56,
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
-                width: 150,
-                height: 150,
+                width: AVATAR,
+                height: AVATAR,
                 borderRadius: 999,
+                border: `6px solid ${WHITE}`,
                 background: ACCENT,
-                color: BG,
-                fontSize: 72,
+                color: WHITE,
+                fontSize: 60,
                 fontWeight: 700,
               }}
             >
               {l.lister.firstName.slice(0, 1).toUpperCase()}
             </div>
           ) : null}
-          {/* Kept clear of the right edge, where Instagram puts its own buttons */}
-          <div style={{ display: "flex", flex: 1, paddingRight: 90, fontSize: 66, fontWeight: 700, letterSpacing: "-0.035em", lineHeight: 1.1 }}>
+
+          <div style={{ display: "flex", fontSize: 50, fontWeight: 700, letterSpacing: "-0.03em", lineHeight: 1.1 }}>
             {headline}
           </div>
-        </div>
 
-        {/* The listing's first photo */}
-        <div
-          style={{
-            display: "flex",
-            marginTop: 48,
-            width: W - 160,
-            height: 600,
-            borderRadius: 48,
-            overflow: "hidden",
-            background: SAGE,
-            position: "relative",
-          }}
-        >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={l.photos[0].src} alt="" width={W - 160} height={600} style={{ objectFit: "cover" }} />
-          {l.status === "approved" && (
+          {/* Posted by a student, not a broker */}
+          <div style={{ display: "flex", gap: 12, marginTop: 24 }}>
             <div
               style={{
-                position: "absolute",
-                top: 32,
-                left: 32,
                 display: "flex",
                 alignItems: "center",
-                gap: 14,
-                padding: "14px 26px",
+                gap: 10,
+                padding: "8px 20px",
                 borderRadius: 999,
-                background: WARM,
-                fontSize: 32,
+                background: SAGE,
+                color: ACCENT,
+                fontSize: 26,
                 fontWeight: 700,
               }}
             >
-              <div style={{ width: 16, height: 16, borderRadius: 999, background: SUN }} />
-              Checked by the Gable team
+              <div style={{ width: 12, height: 12, borderRadius: 999, background: ACCENT }} />
+              Private listing
+            </div>
+            {l.status === "approved" && (
+              <div
+                style={{
+                  display: "flex",
+                  padding: "8px 20px",
+                  borderRadius: 999,
+                  border: `2px solid ${LINE}`,
+                  color: INK_FAINT,
+                  fontSize: 26,
+                  fontWeight: 700,
+                }}
+              >
+                Checked by Gable
+              </div>
+            )}
+          </div>
+
+          {/* What, where, when */}
+          <div style={{ display: "flex", alignItems: "flex-end", marginTop: 44 }}>
+            <div style={{ fontSize: 84, fontWeight: 700, letterSpacing: "-0.035em", lineHeight: 1 }}>{money(l.price)}</div>
+            <div style={{ fontSize: 32, fontWeight: 500, color: INK_FAINT, marginLeft: 10, marginBottom: 8 }}>/month</div>
+          </div>
+          <div style={{ display: "flex", marginTop: 22, fontSize: 34, fontWeight: 700 }}>
+            {`${l.neighborhood} · ${shortDate(l.availableFrom)} – ${shortDate(l.availableTo)}`}
+          </div>
+          {/* The other photos in a strip that runs off the card's right edge,
+              so it reads like a carousel you could swipe */}
+          {more.length > 0 && (
+            <div style={{ display: "flex", gap: 14, marginTop: 20, marginRight: -56, overflow: "hidden" }}>
+              {more.map((p: { src: string }, i: number) => (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  key={i}
+                  src={p.src}
+                  alt=""
+                  width={250}
+                  height={190}
+                  style={{ flexShrink: 0, borderRadius: 22, objectFit: "cover", background: SAGE }}
+                />
+              ))}
             </div>
           )}
-        </div>
+          <div style={{ display: "flex", marginTop: more.length > 0 ? 18 : 8, fontSize: 30, fontWeight: 500, color: INK_FAINT }}>{facts}</div>
 
-        {/* What and where */}
-        <div style={{ display: "flex", marginTop: 52, fontSize: 38, fontWeight: 500, color: INK_FAINT }}>
-          {`Sublet · ${l.neighborhood}`}
-        </div>
-        <div style={{ display: "flex", alignItems: "flex-end", marginTop: 6 }}>
-          <div style={{ fontSize: 120, fontWeight: 700, letterSpacing: "-0.035em" }}>{money(l.price)}</div>
-          <div style={{ fontSize: 44, fontWeight: 500, color: INK_FAINT, marginLeft: 14, marginBottom: 22 }}>/month</div>
-        </div>
-        <div style={{ display: "flex", marginTop: 10, fontSize: 44, fontWeight: 700 }}>
-          {`${shortDate(l.availableFrom)} – ${shortDate(l.availableTo)}`}
-        </div>
-        <div style={{ display: "flex", marginTop: 10, fontSize: 38, fontWeight: 500, color: INK_FAINT }}>{facts}</div>
-
-        {/* The empty space above the bar is where the poster drops Instagram's
-            link sticker; the bar points up at it. */}
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 28,
-            marginTop: "auto",
-            flexShrink: 0,
-            padding: "30px 40px",
-            borderRadius: 32,
-            background: ACCENT,
-            color: BG,
-          }}
-        >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={MARK} width={88} height={88} alt="" />
-          <div style={{ display: "flex", flexDirection: "column", flex: 1 }}>
-            <div style={{ display: "flex", fontSize: 40, fontWeight: 700 }}>{`${l.lister.firstName}'s place on Gable`}</div>
-            <div style={{ fontSize: 30, fontWeight: 500, marginTop: 6, opacity: 0.9 }}>Tap the link above to see it</div>
+          {/* Gable's mark, and a pointer up to the link sticker */}
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 18,
+              marginTop: 44,
+              paddingTop: 30,
+              borderTop: `2px solid ${LINE}`,
+            }}
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={MARK} width={56} height={56} alt="" />
+            <div style={{ display: "flex", flex: 1, fontSize: 30, fontWeight: 700 }}>{`${l.lister.firstName}'s place on Gable`}</div>
+            <div style={{ display: "flex", alignItems: "center", gap: 12, fontSize: 26, fontWeight: 500, color: INK_FAINT }}>
+              Tap the link
+              {/* An arrow pointing up, drawn with borders since the font has no arrow glyph */}
+              <div
+                style={{
+                  display: "flex",
+                  width: 18,
+                  height: 18,
+                  marginTop: 8,
+                  borderTop: `4px solid ${INK_FAINT}`,
+                  borderRight: `4px solid ${INK_FAINT}`,
+                  transform: "rotate(-45deg)",
+                }}
+              />
+            </div>
           </div>
-          {/* An arrow pointing up at the link sticker, drawn with borders since the font has no arrow glyph */}
-          <div style={{ display: "flex", width: 40, height: 40, marginTop: 14, borderTop: `8px solid ${BG}`, borderRight: `8px solid ${BG}`, transform: "rotate(-45deg)" }} />
         </div>
       </div>
     ),

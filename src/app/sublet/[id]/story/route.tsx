@@ -4,20 +4,23 @@ import { join } from "node:path";
 import { money, shortDate } from "@/lib/format";
 import { getStudentListing } from "@/lib/student-listings";
 
-// An Instagram story sticker of one real listing, like Strava's activity
-// cards: a clean white card with the price, area, dates and photos, with
-// Gable's mark, on a see-through background. Instagram puts it over the
-// poster's own background, where it fills about half the screen. The "Share
-// to your story" button on /sublet/[id] hands it to Instagram through the
+// An Instagram story of one real listing, like Strava's activity cards: a
+// clean white card with the price, area, dates and photos, with Gable's mark,
+// on a full-screen sage background. (A see-through background came out black
+// when posted from an iPhone.) The space above the card is for the link
+// sticker. The "Share to your story" button on /sublet/[id] hands it to Instagram through the
 // phone's share sheet. Instagram doesn't let a website attach a link, so the
 // poster adds the link sticker themselves, above the card.
 //
 // Row level security decides what this can draw, like the listing page:
 // approved listings for anyone, plus your own pending ones.
 
+// Instagram's story size.
 const W = 1080;
-// Room around the card for its shadow.
+const H = 1920;
+// Space beside the card, and below it, clear of Instagram's own buttons.
 const PAD = 40;
+const BOTTOM = 360;
 
 const INK = "#1E2B24";
 const INK_FAINT = "#5A6A60";
@@ -75,9 +78,6 @@ async function story(l: Listing, { mine, face }: { mine: boolean; face: string |
   const facts = [ROOM_LABEL[l.roomType], l.furnished ? "Furnished" : "Unfurnished", `Sleeps ${l.sleeps}`].join(" · ");
   const hasAvatar = Boolean(face) || mine;
   const more = l.photos.slice(0, 5);
-  // The image is cut to the card. Heights measured from renders; the card
-  // sits at the bottom, so a line that wraps grows it into the spare space on top.
-  const H = PAD * 2 + 30 + (hasAvatar ? AVATAR / 2 : 0) + 860 - (more.length > 0 ? 0 : 220) - (hasAvatar ? 0 : 38);
 
   return new ImageResponse(
     (
@@ -89,6 +89,7 @@ async function story(l: Listing, { mine, face }: { mine: boolean; face: string |
           position: "relative",
           fontFamily: "Plus Jakarta Sans",
           color: INK,
+          background: SAGE,
         }}
       >
         {/* The card. The poster drops Instagram's link sticker above it. */}
@@ -96,7 +97,7 @@ async function story(l: Listing, { mine, face }: { mine: boolean; face: string |
           style={{
             position: "absolute",
             left: PAD,
-            bottom: PAD,
+            bottom: BOTTOM,
             width: W - PAD * 2,
             display: "flex",
             flexDirection: "column",
@@ -180,7 +181,7 @@ async function story(l: Listing, { mine, face }: { mine: boolean; face: string |
                   fontWeight: 700,
                 }}
               >
-                Checked by Gable
+                Your trusted network
               </div>
             )}
           </div>
@@ -212,7 +213,7 @@ async function story(l: Listing, { mine, face }: { mine: boolean; face: string |
           )}
           <div style={{ display: "flex", marginTop: more.length > 0 ? 18 : 8, fontSize: 30, fontWeight: 500, color: INK_FAINT }}>{facts}</div>
 
-          {/* Gable's mark, and a pointer up to the link sticker */}
+          {/* Gable's mark and address */}
           <div
             style={{
               display: "flex",
@@ -226,21 +227,7 @@ async function story(l: Listing, { mine, face }: { mine: boolean; face: string |
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={MARK} width={56} height={56} alt="" />
             <div style={{ display: "flex", flex: 1, fontSize: 30, fontWeight: 700 }}>{`${l.lister.firstName}'s place on Gable`}</div>
-            <div style={{ display: "flex", alignItems: "center", gap: 12, fontSize: 26, fontWeight: 500, color: INK_FAINT }}>
-              Tap the link
-              {/* An arrow pointing up, drawn with borders since the font has no arrow glyph */}
-              <div
-                style={{
-                  display: "flex",
-                  width: 18,
-                  height: 18,
-                  marginTop: 8,
-                  borderTop: `4px solid ${INK_FAINT}`,
-                  borderRight: `4px solid ${INK_FAINT}`,
-                  transform: "rotate(-45deg)",
-                }}
-              />
-            </div>
+            <div style={{ display: "flex", fontSize: 26, fontWeight: 500, color: INK_FAINT }}>gable.fit</div>
           </div>
         </div>
       </div>

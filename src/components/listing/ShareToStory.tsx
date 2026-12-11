@@ -168,6 +168,19 @@ export function ShareToStory({ id, firstName, isOwner }: { id: string; firstName
         )}
       </div>
 
+      {/* Said before the tap: once Instagram is open, this page is out of sight. */}
+      <ol className="story-share-steps">
+        <li>
+          Tap the button, then choose <b>Instagram</b> and <b>Story</b>.
+        </li>
+        <li>
+          In Instagram, tap the sticker button and choose <b>Link</b>.
+        </li>
+        <li>
+          Paste the link (we copy it for you), put it above the card, and post.
+        </li>
+      </ol>
+
       <button type="button" className="btn btn-secondary cta-full" onClick={share} disabled={!image}>
         {image ? label : "Making your story…"}
       </button>
@@ -190,7 +203,7 @@ export function ShareToStory({ id, firstName, isOwner }: { id: string; firstName
           </div>
         </div>
       ) : (
-        <p className="story-share-hint">Makes a story image of this listing. You add the link with Instagram&apos;s Link sticker.</p>
+        <p className="story-share-hint">Without the Link sticker, people can&apos;t tap through to the listing.</p>
       )}
     </div>
   );

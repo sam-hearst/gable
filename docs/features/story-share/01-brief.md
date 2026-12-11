@@ -15,17 +15,17 @@ renters who want to send a place to a friend they'd live with.
 
 1. On a real, approved listing (`/sublet/[id]`), a **Share to your Instagram
    story** button.
-2. It makes a story sticker at `/sublet/[id]/story` (Next's built-in
-   `ImageResponse`, no new library): one clean white card, 1080px wide, on a
-   see-through background, so Instagram shows it over the poster's own
-   background and it fills about half the screen. On the card: the sharer's
+2. It makes a 1080x1920 story image at `/sublet/[id]/story` (Next's built-in
+   `ImageResponse`, no new library): one clean white card on a sage
+   background (a see-through one came out black when posted from an iPhone),
+   with room above it for the link sticker. On the card: the sharer's
    photo half over the top edge, a headline ("Check out my place" for the
    lister, decided by the session, not the form, or "Found this sublet on
-   Gable" for anyone else), "Private listing" and "Checked by Gable" labels,
+   Gable" for anyone else), "Private listing" and "Your trusted network" labels,
    price, area and dates, a strip of up to five photos that runs off the
    card's edge like a carousel, room facts, and Gable's mark with
-   "<Name>'s place on Gable" and "Tap the link" pointing up at the link
-   sticker, which the poster puts above the card. Brand colors and Plus
+   "<Name>'s place on Gable" and gable.fit. The poster puts the link
+   sticker above the card; the image itself can't be tapped. Brand colors and Plus
    Jakarta Sans (`assets/fonts/`, open font license).
    The photo is optional: picked right before sharing, shrunk in the browser
    to a 360px JPEG (which also turns an iPhone's HEIC into something we can
@@ -37,8 +37,8 @@ renters who want to send a place to a friend they'd live with.
 3. On a phone, the button copies the listing's link, then opens the share
    sheet with the image; the person picks Instagram, then Story. On a laptop,
    the image downloads.
-4. Instagram lets only native apps attach a link to a story, so the page tells
-   people to add the link with Instagram's Link sticker and shows it with a
+4. Instagram lets only native apps attach a link to a story, so the page says,
+   before the tap, to add the link with Instagram's Link sticker and shows it with a
    Copy button.
 5. GA4 event `story_share` (method: `share_sheet` or `download`, owner:
    true/false).

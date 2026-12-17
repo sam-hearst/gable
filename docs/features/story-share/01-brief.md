@@ -16,9 +16,9 @@ renters who want to send a place to a friend they'd live with.
 1. On a real, approved listing (`/sublet/[id]`), a **Share to your Instagram
    story** button.
 2. It makes a 1080x1920 story image at `/sublet/[id]/story` (Next's built-in
-   `ImageResponse`, no new library): one clean white card on a sage
-   background (a see-through one came out black when posted from an iPhone),
-   with room above it for the link sticker. On the card: the sharer's
+   `ImageResponse`): one clean white card over a blurred copy of the
+   listing's first photo (a see-through background came out black when posted
+   from an iPhone), with room above it for the link sticker. On the card: the sharer's
    photo half over the top edge, a headline ("Check out my place" for the
    lister, decided by the session, not the form, or "Found this sublet on
    Gable" for anyone else), "Private listing" and "Your trusted network" labels,
@@ -27,7 +27,10 @@ renters who want to send a place to a friend they'd live with.
    "<Name>'s place on Gable" and gable.fit. The poster puts the link
    sticker above the card; the image itself can't be tapped. Brand colors and Plus
    Jakarta Sans (`assets/fonts/`, open font license).
-   The photo is optional: picked right before sharing, shrunk in the browser
+   Listing photos go through `sharp` first, because `ImageResponse` can't draw
+   WebP and ignores a phone photo's rotation. A photo that won't load is left
+   out; with none, the background is plain sage.
+   The sharer's photo is optional: picked right before sharing, shrunk in the browser
    to a 360px JPEG (which also turns an iPhone's HEIC into something we can
    draw), sent with POST, drawn into the image and never stored. Without one,
    the lister gets their initial in a green circle.

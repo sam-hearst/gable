@@ -1,15 +1,16 @@
 import { ImageResponse } from "next/og";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
+import sharp from "sharp";
 import { money, shortDate } from "@/lib/format";
 import { getStudentListing } from "@/lib/student-listings";
 
 // An Instagram story of one real listing, like Strava's activity cards: a
 // clean white card with the price, area, dates and photos, with Gable's mark,
-// on a full-screen sage background. (A see-through background came out black
-// when posted from an iPhone.) The space above the card is for the link
-// sticker. The "Share to your story" button on /sublet/[id] hands it to Instagram through the
-// phone's share sheet. Instagram doesn't let a website attach a link, so the
+// over a blurred copy of the listing's first photo. The background is drawn in
+// because a see-through one came out black when posted from an iPhone. The
+// space above the card is for the link sticker. The "Share to your story"
+// button on /sublet/[id] hands it to Instagram through the phone's share sheet. Instagram doesn't let a website attach a link, so the
 // poster adds the link sticker themselves, above the card.
 //
 // Row level security decides what this can draw, like the listing page:
@@ -71,13 +72,49 @@ export async function POST(request: Request, { params }: RouteContext<"/sublet/[
 }
 
 const AVATAR = 132;
+const MAX_STRIP = 5;
+
+const dataUrl = (jpeg: Buffer) => `data:image/jpeg;base64,${jpeg.toString("base64")}`;
+
+// The listing's photos, ready to draw. ImageResponse can't draw WebP and
+// ignores a phone photo's rotation, so each one is turned upright and made
+// into a small JPEG here. A photo that won't load is left out.
+async function readyPhotos(photos: Listing["photos"]) {
+  const loaded = await Promise.all(
+    photos.slice(0, MAX_STRIP).map(async ({ src }) => {
+      try {
+        const res = await fetch(src, { signal: AbortSignal.timeout(8000) });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const original = Buffer.from(await res.arrayBuffer());
+        const tile = await sharp(original).autoOrient().resize(500, 380).flatten({ background: WHITE }).jpeg({ quality: 82 }).toBuffer();
+        return { original, tile: dataUrl(tile) };
+      } catch (e) {
+        console.warn("[story] left out a photo:", e instanceof Error ? e.message : e);
+        return null;
+      }
+    }),
+  );
+  const ok = loaded.filter((p) => p !== null);
+  const background = ok[0]
+    ? dataUrl(
+        await sharp(ok[0].original)
+          .autoOrient()
+          .resize(W / 2, H / 2)
+          .flatten({ background: SAGE })
+          .blur(30)
+          .modulate({ brightness: 0.8 })
+          .jpeg({ quality: 85 })
+          .toBuffer(),
+      )
+    : null;
+  return { tiles: ok.map((p) => p.tile), background };
+}
 
 async function story(l: Listing, { mine, face }: { mine: boolean; face: string | null }) {
-  const [medium, bold] = await fonts;
+  const [[medium, bold], { tiles, background }] = await Promise.all([fonts, readyPhotos(l.photos)]);
   const headline = mine ? "Check out my place" : "Found this sublet on Gable";
   const facts = [ROOM_LABEL[l.roomType], l.furnished ? "Furnished" : "Unfurnished", `Sleeps ${l.sleeps}`].join(" · ");
   const hasAvatar = Boolean(face) || mine;
-  const more = l.photos.slice(0, 5);
 
   return new ImageResponse(
     (
@@ -92,6 +129,11 @@ async function story(l: Listing, { mine, face }: { mine: boolean; face: string |
           background: SAGE,
         }}
       >
+        {background && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={background} alt="" width={W} height={H} style={{ position: "absolute", top: 0, left: 0 }} />
+        )}
+
         {/* The card. The poster drops Instagram's link sticker above it. */}
         <div
           style={{
@@ -196,13 +238,13 @@ async function story(l: Listing, { mine, face }: { mine: boolean; face: string |
           </div>
           {/* The other photos in a strip that runs off the card's right edge,
               so it reads like a carousel you could swipe */}
-          {more.length > 0 && (
+          {tiles.length > 0 && (
             <div style={{ display: "flex", gap: 14, marginTop: 20, marginRight: -56, overflow: "hidden" }}>
-              {more.map((p: { src: string }, i: number) => (
+              {tiles.map((src, i) => (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
                   key={i}
-                  src={p.src}
+                  src={src}
                   alt=""
                   width={250}
                   height={190}
@@ -211,7 +253,7 @@ async function story(l: Listing, { mine, face }: { mine: boolean; face: string |
               ))}
             </div>
           )}
-          <div style={{ display: "flex", marginTop: more.length > 0 ? 18 : 8, fontSize: 30, fontWeight: 500, color: INK_FAINT }}>{facts}</div>
+          <div style={{ display: "flex", marginTop: tiles.length > 0 ? 18 : 8, fontSize: 30, fontWeight: 500, color: INK_FAINT }}>{facts}</div>
 
           {/* Gable's mark and address */}
           <div

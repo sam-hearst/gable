@@ -9,6 +9,7 @@ import { ChatPreview } from "@/components/listing/ChatPreview";
 import { PhotoGallery } from "@/components/listing/PhotoGallery";
 import { FavoritesProvider } from "@/components/search/FavoritesProvider";
 import { HeartButton } from "@/components/search/HeartButton";
+import { ShareToStory } from "@/components/listing/ShareToStory";
 import { getFavorites } from "@/lib/favorites";
 import { getChatPeek } from "@/lib/listing-chat";
 import { money, shortDate } from "@/lib/format";
@@ -129,6 +130,7 @@ async function Listing({ id }: { id: string }) {
               Sign in to message {l.lister.firstName}
             </Link>
           )}
+          {l.status === "approved" && <ShareToStory id={l.id} firstName={l.lister.firstName} isOwner={isOwner} />}
           <p className="under-cta">
             Gable can&apos;t take payment for real listings yet. See the place or video call, and ask to see the lease,
             before you pay anything.

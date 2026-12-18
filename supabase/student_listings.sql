@@ -1,6 +1,8 @@
 -- Real sublets posted by students on /sublet-your-room (demo site), and the
 -- bucket for their photos. Run once in the Supabase SQL editor; it's safe to
--- run again.
+-- run again, BUT re-running it resets the "Post own listings" policy below.
+-- If auto_approve.sql has been run, run auto_approve.sql again right after,
+-- or every auto-approved listing fails with "violates row-level security".
 --
 -- Every new listing starts as 'pending' and stays hidden until the team checks
 -- it by hand and sets status to 'approved' in the Table Editor (steps in

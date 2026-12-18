@@ -24,9 +24,9 @@ export function HomeHero({ source = "home" }: { source?: string }) {
       searchOnSend
       title={
         <>
-          Tell us the place you{" "}
+          Sublets from your{" "}
           <span style={{ whiteSpace: "nowrap" }}>
-            <Mark>want</Mark>.
+            <Mark>network</Mark>.
           </span>
         </>
       }

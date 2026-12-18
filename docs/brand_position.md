@@ -74,7 +74,8 @@ The personas kept asking some version of "ok, but what do you actually check?" S
 
 Phrases we use repeatedly, taken from what interviewees and Reddit actually said, or from what the product does:
 
-- **"Tell us the place you want"** / **"Describe it in your own words"** (the search promise; use instead of "AI search" in headlines)
+- **"Sublets from your network"** (the homepage headline since Dec 2026, after our instructor's feedback to lead with trust: listings and chats stay with people you follow, your school and your community)
+- **"Tell us the place you want"** / **"Describe it in your own words"** (the search promise, now supporting the headline rather than leading it; use instead of "AI search")
 - **"Not thirty tours"** (from Emma: "We visited, like, 30 places, and we messaged probably way more than that")
 - **"Stop messaging twenty people"** (from Marcus: "I messaged probably like twenty people and half of them never answered")
 - **"Know what's real before you go, and before you pay"** (from Marcus's "I wasn't even sure were real," Jasmine's worry about sending money first, and Emma's misleading photos)

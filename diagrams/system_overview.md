@@ -10,9 +10,10 @@ flowchart LR
     user -- "listing photos<br/>(own folder only)" --> photos[("Supabase Storage<br/>listing-photos")]
     lister["Student lister"] -- "/sublet-your-room" --> web
     team["Gable team"] -- "approves by hand<br/>(Supabase dashboard)" --> db
-    api -. "STILL OPEN" .-> source{{"More listing sources"}}
-    source -. option A .-> agg["Aggregate external sites<br/>(like Daydream)"]
-    source -. option C .-> apis["Real estate / MLS APIs"]
+    importer["npm run import-listings<br/>(scripts/import-listings.mjs)"] -- "Craigslist, Leasebreak<br/>sublets" --> json[("src/content/<br/>external-listings.json")]
+    json --> web
+    user -- "View on Craigslist" --> other["The original post<br/>on the other site"]
+    api -. "STILL OPEN" .-> apis["Real estate / MLS APIs"]
 ```
 
 ## What's decided
@@ -32,9 +33,16 @@ flowchart LR
 - Accounts: Supabase Auth (email + password). Each user's hearted listings
   are rows in a Supabase `favorites` table, shown on `/favorites` with a map.
 
+- Sublets from other sites (option A, approved Nov 30, 2026): a script reads
+  current NYC sublets from sublet sites whose robots.txt allows it (Craigslist;
+  Leasebreak blocks our crawler for now) into `src/content/external-listings.json`,
+  committed to the repo. Search shows them next to student listings with the
+  site's logo and "From <site>"; the button opens the original post. Gable
+  hasn't checked them, and the page says so.
+
 ## What's still open
-- **Other listing sources.** Student posts are the first real source. MLS
-  access is the main blocker for more. Scraping needs a legal check before
-  anyone builds it. A few real estate APIs were found and still need assessing.
+- **More listing sources.** MLS access is still blocked. A few real estate
+  APIs were found and still need assessing. Refreshing imported sublets is a
+  manual run for now; it could become a scheduled job.
 - Hosting (Railway or Vercel). Supabase is the database for signups,
   favorites and student listings.

@@ -12,10 +12,10 @@ import { getFavorites } from "@/lib/favorites";
 import { search } from "@/lib/search";
 import { logSearch } from "@/lib/search-log";
 import { getApprovedListings } from "@/lib/student-listings";
+import { getExternalListings } from "@/lib/external-listings";
 import { SignupGate } from "@/components/search/SignupGate";
 import { getCurrentUser } from "@/lib/supabase/server";
 import { supabaseConfigured } from "@/lib/supabase/config";
-import { SAMPLE_LISTINGS } from "@/content/listings";
 import { showSamples } from "@/lib/mode";
 import "./search.css";
 
@@ -52,11 +52,14 @@ async function Results({ searchParams }: { searchParams: PageProps<"/search">["s
   if (!showSamples && supabaseConfigured && !user) {
     return <SignupGate messages={messages} />;
   }
-  // Real student listings (approved only), plus the samples on staging.
+  // Real student listings (approved only) and sublets from other sites. The
+  // made-up samples stay out of search, even on staging, so nobody mistakes
+  // them for real places.
   const [real, favorites] = await Promise.all([getApprovedListings(), getFavorites()]);
+  const external = getExternalListings();
   // Count this as a search by the signed-in user (our core action); runs alongside the search.
   const logged = logSearch(messages);
-  const { reply, results, matched } = await search(messages, [...real, ...(showSamples ? SAMPLE_LISTINGS : [])]);
+  const { reply, results, matched } = await search(messages, [...real, ...external]);
   await logged;
 
   return (
@@ -88,16 +91,14 @@ async function Results({ searchParams }: { searchParams: PageProps<"/search">["s
           ) : (
             <div className="results-empty">
               <h2>No sublets here yet</h2>
-              <p>Every place on Gable is posted by a student and checked by our team, and the first ones are on their way.{user ? " You're signed in, so we'll email you when rooms go live." : " Check back soon."}</p>
+              <p>Nothing matches yet. Try a wider area or different dates.{user ? " You're signed in, so we'll email you when new rooms go live." : ""}</p>
               <Link className="btn btn-sm" href="/sublet-your-room">
                 List your room
               </Link>
             </div>
           )}
           <p className="search-fine search-fine-under">
-            {showSamples
-              ? "Places marked Real listing were posted by students and checked by our team. The rest are samples for our demo. "
-              : "Every place here was posted by a student and checked by our team. "}
+            {"Places marked Real listing were posted by students and checked by our team. Places marked with another site's name come from that site, and we haven't checked them. "}
             <Link href="/sublet-your-room">List your room</Link>
           </p>
         </div>

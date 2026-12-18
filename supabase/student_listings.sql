@@ -35,30 +35,23 @@ create table if not exists public.student_listings (
 
 -- The neighborhoods a lister can pick: NEIGHBORHOOD_GROUPS in
 -- src/lib/student-listing-fields.ts, named like StreetEasy. Dropped and added
--- again so re-running this file picks up a changed list.
+-- again so re-running this file picks up a changed list. Never wrap a name
+-- across two lines: the line break becomes part of the name, and listings
+-- there can't be saved (this broke East Village, Hell's Kitchen and 7 more).
 alter table public.student_listings drop constraint if exists student_listings_neighborhood_check;
 alter table public.student_listings add constraint student_listings_neighborhood_check check (neighborhood in (
   'Morningside Heights', 'Upper West Side', 'Manhattan Valley', 'Lincoln Square',
   'Harlem', 'West Harlem', 'East Harlem', 'Hamilton Heights', 'Washington Heights',
-  'Hudson Heights', 'Inwood', 'Upper East Side', 'Yorkville', 'Lenox Hill', 'Carnegie
-  Hill', 'Roosevelt Island', 'Midtown', 'Midtown East', 'Midtown South', 'Hell''s
-  Kitchen', 'Hudson Yards', 'Murray Hill', 'Kips Bay', 'NoMad', 'Gramercy Park',
-  'Stuyvesant Town', 'Flatiron', 'Chelsea', 'West Village', 'Greenwich Village', 'East
-  Village', 'NoHo', 'SoHo', 'Nolita', 'Little Italy', 'Lower East Side', 'Chinatown',
+  'Hudson Heights', 'Inwood', 'Upper East Side', 'Yorkville', 'Lenox Hill', 'Carnegie Hill', 'Roosevelt Island', 'Midtown', 'Midtown East', 'Midtown South', 'Hell''s Kitchen', 'Hudson Yards', 'Murray Hill', 'Kips Bay', 'NoMad', 'Gramercy Park',
+  'Stuyvesant Town', 'Flatiron', 'Chelsea', 'West Village', 'Greenwich Village', 'East Village', 'NoHo', 'SoHo', 'Nolita', 'Little Italy', 'Lower East Side', 'Chinatown',
   'Two Bridges', 'Tribeca', 'Financial District', 'Battery Park City', 'Manhattan',
   'Williamsburg, Brooklyn', 'East Williamsburg, Brooklyn', 'Greenpoint, Brooklyn',
   'Bushwick, Brooklyn', 'Bedford-Stuyvesant, Brooklyn', 'Clinton Hill, Brooklyn',
   'Fort Greene, Brooklyn', 'Prospect Heights, Brooklyn', 'Crown Heights, Brooklyn',
-  'Prospect Lefferts Gardens, Brooklyn', 'Flatbush, Brooklyn', 'Ditmas Park,
-  Brooklyn', 'Kensington, Brooklyn', 'Park Slope, Brooklyn', 'Windsor Terrace,
-  Brooklyn', 'Gowanus, Brooklyn', 'Carroll Gardens, Brooklyn', 'Cobble Hill,
-  Brooklyn', 'Boerum Hill, Brooklyn', 'Columbia Street Waterfront District, Brooklyn',
+  'Prospect Lefferts Gardens, Brooklyn', 'Flatbush, Brooklyn', 'Ditmas Park, Brooklyn', 'Kensington, Brooklyn', 'Park Slope, Brooklyn', 'Windsor Terrace, Brooklyn', 'Gowanus, Brooklyn', 'Carroll Gardens, Brooklyn', 'Cobble Hill, Brooklyn', 'Boerum Hill, Brooklyn', 'Columbia Street Waterfront District, Brooklyn',
   'Brooklyn Heights, Brooklyn', 'Downtown Brooklyn, Brooklyn', 'DUMBO, Brooklyn',
-  'Vinegar Hill, Brooklyn', 'Red Hook, Brooklyn', 'Sunset Park, Brooklyn', 'Bay Ridge,
-  Brooklyn', 'Midwood, Brooklyn', 'Brooklyn', 'Astoria, Queens', 'Ditmars-Steinway,
-  Queens', 'Long Island City, Queens', 'Sunnyside, Queens', 'Woodside, Queens',
-  'Jackson Heights, Queens', 'Elmhurst, Queens', 'Rego Park, Queens', 'Forest Hills,
-  Queens', 'Kew Gardens, Queens', 'Ridgewood, Queens', 'Flushing, Queens', 'Queens',
+  'Vinegar Hill, Brooklyn', 'Red Hook, Brooklyn', 'Sunset Park, Brooklyn', 'Bay Ridge, Brooklyn', 'Midwood, Brooklyn', 'Brooklyn', 'Astoria, Queens', 'Ditmars-Steinway, Queens', 'Long Island City, Queens', 'Sunnyside, Queens', 'Woodside, Queens',
+  'Jackson Heights, Queens', 'Elmhurst, Queens', 'Rego Park, Queens', 'Forest Hills, Queens', 'Kew Gardens, Queens', 'Ridgewood, Queens', 'Flushing, Queens', 'Queens',
   'Riverdale, Bronx', 'Kingsbridge, Bronx', 'Fordham, Bronx', 'Concourse, Bronx',
   'Mott Haven, Bronx', 'Port Morris, Bronx', 'Bronx', 'St. George, Staten Island',
   'Tompkinsville, Staten Island', 'Stapleton, Staten Island', 'Staten Island'

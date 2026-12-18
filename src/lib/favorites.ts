@@ -1,6 +1,7 @@
 import "server-only";
 import { SAMPLE_LISTINGS } from "@/content/listings";
 import { showSamples } from "./mode";
+import { nycToday } from "./student-listing-fields";
 import { createClient, getCurrentUser, type CurrentUser } from "./supabase/server";
 
 // What can be hearted: the sample listings (staging only) and real student
@@ -20,7 +21,21 @@ export async function getFavorites(): Promise<{ user: CurrentUser | null; ids: s
     console.warn("[favorites] couldn't load:", error.message);
     return { user, ids: [] };
   }
-  return { user, ids: data.map((row) => row.listing_id as string).filter(isListingId) };
+  const saved = data.map((row) => row.listing_id as string).filter(isListingId);
+
+  // Drop real listings that are gone (deleted, no longer approved, or dates over),
+  // so the saved count matches what /favorites can show.
+  const realIds = saved.filter((id) => !isSampleId(id));
+  if (!realIds.length) return { user, ids: saved };
+  const { data: live, error: liveError } = await supabase
+    .from("student_listings")
+    .select("id")
+    .in("id", realIds)
+    .eq("status", "approved")
+    .gte("available_to", nycToday());
+  if (liveError) return { user, ids: saved };
+  const liveIds = new Set((live ?? []).map((row) => row.id as string));
+  return { user, ids: saved.filter((id) => isSampleId(id) || liveIds.has(id)) };
 }
 
 // Saves or unsaves one listing for the signed-in user.

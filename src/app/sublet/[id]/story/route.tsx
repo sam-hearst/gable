@@ -30,7 +30,7 @@ const ACCENT = "#2B7A4B";
 const SAGE = "#EAF2E6";
 const LINE = "#E6ECE4";
 
-const ROOM_LABEL = { "private room": "Private room", studio: "Studio", shared: "Shared room" };
+const ROOM_LABEL = { "private room": "Private room", studio: "Studio", shared: "Shared room", "entire place": "Entire place" };
 
 const fonts = Promise.all([
   readFile(join(process.cwd(), "assets/fonts/PlusJakartaSans-Medium.ttf")),
